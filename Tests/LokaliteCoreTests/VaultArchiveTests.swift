@@ -165,6 +165,22 @@ final class VaultArchiveVaultTests: XCTestCase {
         XCTAssertEqual(EnvFileFormat.parseLoose(text).count, 3)
     }
 
+    func testExportProjectTextFileHasOneSectionPerEnvironment() throws {
+        let vault = try makeVault()
+        try populate(vault)
+        let app = try XCTUnwrap(try vault.project(name: "app"))
+
+        let result = try vault.exportProjectTextFile(projectId: app.id)
+        XCTAssertEqual(result.environmentCount, 2)
+        XCTAssertEqual(result.count, 4)
+        let text = String(decoding: result.data, as: UTF8.self)
+        XCTAssertTrue(text.contains("# [Default]\n"))
+        XCTAssertTrue(text.contains("# [prod]\n"))
+        XCTAssertTrue(text.contains("API_KEY=dev-key"))
+        XCTAssertTrue(text.contains("API_KEY=prod-key"))
+        XCTAssertEqual(EnvFileFormat.parseLoose(text).count, 4, "comment headers are skipped on re-import")
+    }
+
     func testExportEnvFileOfEmptyEnvironmentIsEmpty() throws {
         let vault = try makeVault()
         let project = try vault.addProject(name: "empty")
