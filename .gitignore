@@ -6,8 +6,6 @@
 DerivedData/
 *.xcuserstate
 xcuserdata/
-.claude/
-.agents/
 .dd/
 .claude/worktrees/
 

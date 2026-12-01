@@ -1,3 +1,4 @@
 # doctier:begin — managed by 'doctier init', do not edit
 .rubstack/** filter=doctier diff=doctier merge=doctier
 # doctier:end
+graphify-out/graph.json merge=graphify

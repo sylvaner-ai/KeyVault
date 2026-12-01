@@ -1,0 +1,711 @@
+{
+  ".agents/skills/swiftui-expert-skill/scripts/analyze_trace.py": {
+    "mtime": 1796129570.1795397,
+    "seen": 1796129578.258089,
+    "ast_hash": "d96c3becf27e8e6b0b9ce3e0e69b7f14",
+    "semantic_hash": "d96c3becf27e8e6b0b9ce3e0e69b7f14"
+  },
+  ".agents/skills/swiftui-expert-skill/scripts/instruments_parser/__init__.py": {
+    "mtime": 1796129570.1795397,
+    "seen": 1796129578.258196,
+    "ast_hash": "f52304254d9c59052e6459cbe553fe95",
+    "semantic_hash": "f52304254d9c59052e6459cbe553fe95"
+  },
+  ".agents/skills/swiftui-expert-skill/scripts/instruments_parser/causes.py": {
+    "mtime": 1796129570.1795397,
+    "seen": 1796129578.258251,
+    "ast_hash": "474477dfbb601533c9fd64595e62b060",
+    "semantic_hash": "474477dfbb601533c9fd64595e62b060"
+  },
+  ".agents/skills/swiftui-expert-skill/scripts/instruments_parser/correlate.py": {
+    "mtime": 1796129570.1795397,
+    "seen": 1796129578.258301,
+    "ast_hash": "cd512481c71d64571052ef90dee353b6",
+    "semantic_hash": "cd512481c71d64571052ef90dee353b6"
+  },
+  ".agents/skills/swiftui-expert-skill/scripts/instruments_parser/events.py": {
+    "mtime": 1796129570.1805396,
+    "seen": 1796129578.2583475,
+    "ast_hash": "135025cf2a5a3d664deb07dfd6b0a5e5",
+    "semantic_hash": "135025cf2a5a3d664deb07dfd6b0a5e5"
+  },
+  ".agents/skills/swiftui-expert-skill/scripts/instruments_parser/hangs.py": {
+    "mtime": 1796129570.1805396,
+    "seen": 1796129578.2584217,
+    "ast_hash": "597914dceb2e228ee4fa7581ce9ef1be",
+    "semantic_hash": "597914dceb2e228ee4fa7581ce9ef1be"
+  },
+  ".agents/skills/swiftui-expert-skill/scripts/instruments_parser/hitches.py": {
+    "mtime": 1796129570.1805396,
+    "seen": 1796129578.2584803,
+    "ast_hash": "791b75dcf06bd6c168aa0a1fd59a7152",
+    "semantic_hash": "791b75dcf06bd6c168aa0a1fd59a7152"
+  },
+  ".agents/skills/swiftui-expert-skill/scripts/instruments_parser/summary.py": {
+    "mtime": 1796129570.1815398,
+    "seen": 1796129578.2585301,
+    "ast_hash": "c22ef7cfd526c9388bb30a3b4f4e707a",
+    "semantic_hash": "c22ef7cfd526c9388bb30a3b4f4e707a"
+  },
+  ".agents/skills/swiftui-expert-skill/scripts/instruments_parser/swiftui.py": {
+    "mtime": 1796129570.1815398,
+    "seen": 1796129578.2585764,
+    "ast_hash": "65a19ab6ac5fad91a7dc711fc48be3f2",
+    "semantic_hash": "65a19ab6ac5fad91a7dc711fc48be3f2"
+  },
+  ".agents/skills/swiftui-expert-skill/scripts/instruments_parser/time_profiler.py": {
+    "mtime": 1796129570.1815398,
+    "seen": 1796129578.2586236,
+    "ast_hash": "3bb57c5a3f9d89ffed00756daa8b9d5d",
+    "semantic_hash": "3bb57c5a3f9d89ffed00756daa8b9d5d"
+  },
+  ".agents/skills/swiftui-expert-skill/scripts/instruments_parser/xctrace.py": {
+    "mtime": 1796129570.1815398,
+    "seen": 1796129578.2586708,
+    "ast_hash": "793d365ad892a7b6e7cbb4f008eb41ac",
+    "semantic_hash": "793d365ad892a7b6e7cbb4f008eb41ac"
+  },
+  ".agents/skills/swiftui-expert-skill/scripts/instruments_parser/xml_utils.py": {
+    "mtime": 1796129570.1815398,
+    "seen": 1796129578.2587168,
+    "ast_hash": "12690ed6c3beefbc3c248d3bab3f30a6",
+    "semantic_hash": "12690ed6c3beefbc3c248d3bab3f30a6"
+  },
+  ".agents/skills/swiftui-expert-skill/scripts/record_trace.py": {
+    "mtime": 1796129570.1815398,
+    "seen": 1796129578.2587633,
+    "ast_hash": "3016b27a786f6f68e43c174d3036e4cd",
+    "semantic_hash": "3016b27a786f6f68e43c174d3036e4cd"
+  },
+  ".doctier.yml": {
+    "mtime": 1796129570.1815398,
+    "seen": 1796129578.2588036,
+    "ast_hash": "97e07fc69519ee031a245d0ef9fe7041",
+    "semantic_hash": "97e07fc69519ee031a245d0ef9fe7041"
+  },
+  ".github/workflows/ci.yml": {
+    "mtime": 1796129570.1835396,
+    "seen": 1796129578.25883,
+    "ast_hash": "f46f67ebaabf6a00aaaea835cae359de",
+    "semantic_hash": "f46f67ebaabf6a00aaaea835cae359de"
+  },
+  ".github/workflows/release.yml": {
+    "mtime": 1796129570.1835396,
+    "seen": 1796129578.2588646,
+    "ast_hash": "27a32676dbb035df0cc55cdbe8cb4a37",
+    "semantic_hash": "27a32676dbb035df0cc55cdbe8cb4a37"
+  },
+  "Casks/lokalite-app.rb": {
+    "mtime": 1796129570.1915395,
+    "seen": 1796129578.258898,
+    "ast_hash": "41d458f6a605cf9165603280f428cc11",
+    "semantic_hash": "41d458f6a605cf9165603280f428cc11"
+  },
+  "Formula/lokalite.rb": {
+    "mtime": 1796129570.1915395,
+    "seen": 1796129578.258929,
+    "ast_hash": "384b7236d3c3e731cbde83019f41e03d",
+    "semantic_hash": "384b7236d3c3e731cbde83019f41e03d"
+  },
+  "Package.swift": {
+    "mtime": 1796129570.1925397,
+    "seen": 1796129578.2589598,
+    "ast_hash": "405029c5c1fe55fb3b586c2455c648f3",
+    "semantic_hash": "405029c5c1fe55fb3b586c2455c648f3"
+  },
+  "Sources/LokaliteApp/AgentApprovalCoordinator.swift": {
+    "mtime": 1796129570.1935396,
+    "seen": 1796129578.2589862,
+    "ast_hash": "c8b86073e3861c180429d5c9b0f719dd",
+    "semantic_hash": "c8b86073e3861c180429d5c9b0f719dd"
+  },
+  "Sources/LokaliteApp/AppPreferences.swift": {
+    "mtime": 1796129570.1935396,
+    "seen": 1796129578.2590208,
+    "ast_hash": "7651beb6c14ea0d6076689a134e4da22",
+    "semantic_hash": "7651beb6c14ea0d6076689a134e4da22"
+  },
+  "Sources/LokaliteApp/ClipboardController.swift": {
+    "mtime": 1796129570.1935396,
+    "seen": 1796129578.2590542,
+    "ast_hash": "0d3e7178597f04f4ad248c97ddf44c37",
+    "semantic_hash": "0d3e7178597f04f4ad248c97ddf44c37"
+  },
+  "Sources/LokaliteApp/GlobalHotkeyManager.swift": {
+    "mtime": 1796129570.1935396,
+    "seen": 1796129578.2590878,
+    "ast_hash": "ebb0c98bddbaddb93d5421aeb3459325",
+    "semantic_hash": "ebb0c98bddbaddb93d5421aeb3459325"
+  },
+  "Sources/LokaliteApp/LoginItemController.swift": {
+    "mtime": 1796129570.1935396,
+    "seen": 1796129578.2591379,
+    "ast_hash": "b634800f95daba758c7b0e4db90a10a3",
+    "semantic_hash": "b634800f95daba758c7b0e4db90a10a3"
+  },
+  "Sources/LokaliteApp/LokaliteApp.swift": {
+    "mtime": 1796129570.1935396,
+    "seen": 1796129578.2591717,
+    "ast_hash": "279d349287fa7a60a4de30c45b40dcdf",
+    "semantic_hash": "279d349287fa7a60a4de30c45b40dcdf"
+  },
+  "Sources/LokaliteApp/SecretCategoryPresentation.swift": {
+    "mtime": 1796129570.1955395,
+    "seen": 1796129578.259214,
+    "ast_hash": "856ec547e247965f68004a982f906c86",
+    "semantic_hash": "856ec547e247965f68004a982f906c86"
+  },
+  "Sources/LokaliteApp/SessionPolicy.swift": {
+    "mtime": 1796129570.1955395,
+    "seen": 1796129578.2592468,
+    "ast_hash": "235e77c984f1477fda7c5ceb463a0e5a",
+    "semantic_hash": "235e77c984f1477fda7c5ceb463a0e5a"
+  },
+  "Sources/LokaliteApp/SoftwareUpdater.swift": {
+    "mtime": 1796129570.1955395,
+    "seen": 1796129578.2592804,
+    "ast_hash": "18c366f014a51666792bd506739f5ece",
+    "semantic_hash": "18c366f014a51666792bd506739f5ece"
+  },
+  "Sources/LokaliteApp/VaultUnlockCoordinator.swift": {
+    "mtime": 1796129570.1955395,
+    "seen": 1796129578.2593122,
+    "ast_hash": "a964d47f4f9acb9fafee6d2a931f3655",
+    "semantic_hash": "a964d47f4f9acb9fafee6d2a931f3655"
+  },
+  "Sources/LokaliteApp/VaultViewModel.swift": {
+    "mtime": 1796129570.1955395,
+    "seen": 1796129578.259355,
+    "ast_hash": "6c7638d057ead1e0e5a2412187dd3884",
+    "semantic_hash": "6c7638d057ead1e0e5a2412187dd3884"
+  },
+  "Sources/LokaliteApp/Views/AddSecretView.swift": {
+    "mtime": 1796129570.1965396,
+    "seen": 1796129578.2594147,
+    "ast_hash": "6516e22dee8526beaebc9dedcb3a77ad",
+    "semantic_hash": "6516e22dee8526beaebc9dedcb3a77ad"
+  },
+  "Sources/LokaliteApp/Views/DevBadge.swift": {
+    "mtime": 1796129570.1965396,
+    "seen": 1796129578.2594678,
+    "ast_hash": "8b6ffe4003273facf1d1d34ceeb9bd9b",
+    "semantic_hash": "8b6ffe4003273facf1d1d34ceeb9bd9b"
+  },
+  "Sources/LokaliteApp/Views/ImportEnvView.swift": {
+    "mtime": 1796129570.1965396,
+    "seen": 1796129578.259518,
+    "ast_hash": "352e0c1008fbda550142d13438a01caa",
+    "semantic_hash": "352e0c1008fbda550142d13438a01caa"
+  },
+  "Sources/LokaliteApp/Views/Interaction.swift": {
+    "mtime": 1796129570.1965396,
+    "seen": 1796129578.259562,
+    "ast_hash": "34eadda915184e0189d4c23a28569fcf",
+    "semantic_hash": "34eadda915184e0189d4c23a28569fcf"
+  },
+  "Sources/LokaliteApp/Views/MenuBarIcon.swift": {
+    "mtime": 1796129570.1965396,
+    "seen": 1796129578.2596047,
+    "ast_hash": "a4996085def2613065c8a5395af2eafc",
+    "semantic_hash": "a4996085def2613065c8a5395af2eafc"
+  },
+  "Sources/LokaliteApp/Views/SettingsAppearanceViews.swift": {
+    "mtime": 1796129570.1965396,
+    "seen": 1796129578.259643,
+    "ast_hash": "bbcbdf2682a26ce4448c6d71475179c6",
+    "semantic_hash": "bbcbdf2682a26ce4448c6d71475179c6"
+  },
+  "Sources/LokaliteApp/Views/SettingsDashboardViews.swift": {
+    "mtime": 1796129570.1975396,
+    "seen": 1796129578.25968,
+    "ast_hash": "a6e9acc23b25e41813da7b444ec0594a",
+    "semantic_hash": "a6e9acc23b25e41813da7b444ec0594a"
+  },
+  "Sources/LokaliteApp/Views/SettingsSecretDialogs.swift": {
+    "mtime": 1796129570.1975396,
+    "seen": 1796129578.2597454,
+    "ast_hash": "8cac48ec59c1cfa557dbeafdeca5cdee",
+    "semantic_hash": "8cac48ec59c1cfa557dbeafdeca5cdee"
+  },
+  "Sources/LokaliteApp/Views/SettingsSupport.swift": {
+    "mtime": 1796129570.1975396,
+    "seen": 1796129578.259793,
+    "ast_hash": "7fc483210696ca0816d0775369f65c75",
+    "semantic_hash": "7fc483210696ca0816d0775369f65c75"
+  },
+  "Sources/LokaliteApp/Views/SettingsTabs.swift": {
+    "mtime": 1796129570.1975396,
+    "seen": 1796129578.2598417,
+    "ast_hash": "da71f09395a19656daeac8fbe8b2992e",
+    "semantic_hash": "da71f09395a19656daeac8fbe8b2992e"
+  },
+  "Sources/LokaliteApp/Views/SettingsView.swift": {
+    "mtime": 1796129570.1985395,
+    "seen": 1796129578.2598798,
+    "ast_hash": "40cee3dbcd797cebe48eb4949a8f3d72",
+    "semantic_hash": "40cee3dbcd797cebe48eb4949a8f3d72"
+  },
+  "Sources/LokaliteApp/Views/VaultPopover.swift": {
+    "mtime": 1796129570.1985395,
+    "seen": 1796129578.259926,
+    "ast_hash": "9a3ae711c0f32fcaef4b313aa1e1b866",
+    "semantic_hash": "9a3ae711c0f32fcaef4b313aa1e1b866"
+  },
+  "Sources/LokaliteCore/AgentDetection.swift": {
+    "mtime": 1796129570.1985395,
+    "seen": 1796129578.2599628,
+    "ast_hash": "3337c96e84b4bd82f89545fd63d950b6",
+    "semantic_hash": "3337c96e84b4bd82f89545fd63d950b6"
+  },
+  "Sources/LokaliteCore/Crypto/VaultCrypto.swift": {
+    "mtime": 1796129570.1985395,
+    "seen": 1796129578.2600071,
+    "ast_hash": "d3b76ec1ad04efcc02985cb6a2db6e51",
+    "semantic_hash": "d3b76ec1ad04efcc02985cb6a2db6e51"
+  },
+  "Sources/LokaliteCore/EnvFileFormat.swift": {
+    "mtime": 1796129570.1985395,
+    "seen": 1796129578.2600472,
+    "ast_hash": "519ee356a5125b9396ecbba79307b798",
+    "semantic_hash": "519ee356a5125b9396ecbba79307b798"
+  },
+  "Sources/LokaliteCore/Keychain/KeychainStore.swift": {
+    "mtime": 1796129570.1995394,
+    "seen": 1796129578.2600892,
+    "ast_hash": "4f381006c4720bdb99d4f8b65d625fa2",
+    "semantic_hash": "4f381006c4720bdb99d4f8b65d625fa2"
+  },
+  "Sources/LokaliteCore/MCPClientConfig.swift": {
+    "mtime": 1796129570.1995394,
+    "seen": 1796129578.2601488,
+    "ast_hash": "3bae75024b56f1f7116dbd7a12f67a47",
+    "semantic_hash": "3bae75024b56f1f7116dbd7a12f67a47"
+  },
+  "Sources/LokaliteCore/Models/ActivityLogEntry.swift": {
+    "mtime": 1796129570.1995394,
+    "seen": 1796129578.2601984,
+    "ast_hash": "e7b7600e28068a7f916ed1fdb512579b",
+    "semantic_hash": "e7b7600e28068a7f916ed1fdb512579b"
+  },
+  "Sources/LokaliteCore/Models/AgentAccessPolicy.swift": {
+    "mtime": 1796129570.2005396,
+    "seen": 1796129578.2602408,
+    "ast_hash": "2c7f31e85af8e0d0c9a0775a02c1469b",
+    "semantic_hash": "2c7f31e85af8e0d0c9a0775a02c1469b"
+  },
+  "Sources/LokaliteCore/Models/Environment.swift": {
+    "mtime": 1796129570.2005396,
+    "seen": 1796129578.2603025,
+    "ast_hash": "377f3133395f6bcfc5775eecf968b0f4",
+    "semantic_hash": "377f3133395f6bcfc5775eecf968b0f4"
+  },
+  "Sources/LokaliteCore/Models/Project.swift": {
+    "mtime": 1796129570.2005396,
+    "seen": 1796129578.2603655,
+    "ast_hash": "253709030509690a6fed1f12e98f75a5",
+    "semantic_hash": "253709030509690a6fed1f12e98f75a5"
+  },
+  "Sources/LokaliteCore/Models/Secret.swift": {
+    "mtime": 1796129570.2005396,
+    "seen": 1796129578.2604258,
+    "ast_hash": "27c0786552ae18d9b1ef73f7d1bd35f6",
+    "semantic_hash": "27c0786552ae18d9b1ef73f7d1bd35f6"
+  },
+  "Sources/LokaliteCore/Models/SecretCategory.swift": {
+    "mtime": 1796129570.2005396,
+    "seen": 1796129578.260469,
+    "ast_hash": "7d745db0dd7394430e2cc796022c370f",
+    "semantic_hash": "7d745db0dd7394430e2cc796022c370f"
+  },
+  "Sources/LokaliteCore/Models/SecretInfo.swift": {
+    "mtime": 1796129570.2005396,
+    "seen": 1796129578.2605078,
+    "ast_hash": "0222de7a08bc58422ffbd10a806a14a2",
+    "semantic_hash": "0222de7a08bc58422ffbd10a806a14a2"
+  },
+  "Sources/LokaliteCore/PeerCodeSignature.swift": {
+    "mtime": 1796129570.2005396,
+    "seen": 1796129578.2605453,
+    "ast_hash": "f6b2c1fc406df01049cc6ab03f08872b",
+    "semantic_hash": "f6b2c1fc406df01049cc6ab03f08872b"
+  },
+  "Sources/LokaliteCore/RemoteVaultService.swift": {
+    "mtime": 1796129570.2015395,
+    "seen": 1796129578.2605796,
+    "ast_hash": "9135a2b05940bf17bc898415b3217c67",
+    "semantic_hash": "9135a2b05940bf17bc898415b3217c67"
+  },
+  "Sources/LokaliteCore/SecretReference.swift": {
+    "mtime": 1796129570.2015395,
+    "seen": 1796129578.260615,
+    "ast_hash": "379079a5aa83c2a1c0aa3e1af212ec9a",
+    "semantic_hash": "379079a5aa83c2a1c0aa3e1af212ec9a"
+  },
+  "Sources/LokaliteCore/SecretWorkspace.swift": {
+    "mtime": 1796129570.2015395,
+    "seen": 1796129578.2606583,
+    "ast_hash": "c3af84d88be21bd888c6c77f9341f6aa",
+    "semantic_hash": "c3af84d88be21bd888c6c77f9341f6aa"
+  },
+  "Sources/LokaliteCore/Storage/VaultRecords.swift": {
+    "mtime": 1796129570.2015395,
+    "seen": 1796129578.2606912,
+    "ast_hash": "bce3c08eb1cd584347310326d6a6a930",
+    "semantic_hash": "bce3c08eb1cd584347310326d6a6a930"
+  },
+  "Sources/LokaliteCore/Storage/VaultStore.swift": {
+    "mtime": 1796129570.2015395,
+    "seen": 1796129578.2607355,
+    "ast_hash": "4cf5cfc9a810049f51382f41a50da8b3",
+    "semantic_hash": "4cf5cfc9a810049f51382f41a50da8b3"
+  },
+  "Sources/LokaliteCore/Storage/VaultStoreActivityQueries.swift": {
+    "mtime": 1796129570.2015395,
+    "seen": 1796129578.2607737,
+    "ast_hash": "eb3b0954da540bd2792cdd76aba028d4",
+    "semantic_hash": "eb3b0954da540bd2792cdd76aba028d4"
+  },
+  "Sources/LokaliteCore/Storage/VaultStoreConfigQueries.swift": {
+    "mtime": 1796129570.2025394,
+    "seen": 1796129578.2608118,
+    "ast_hash": "fc000685e40dac6cee0c6d6e0ba22ea1",
+    "semantic_hash": "fc000685e40dac6cee0c6d6e0ba22ea1"
+  },
+  "Sources/LokaliteCore/Storage/VaultStoreEnvironmentQueries.swift": {
+    "mtime": 1796129570.2025394,
+    "seen": 1796129578.2608483,
+    "ast_hash": "bfc7c94e60c7b660f67f8b8415c63a6c",
+    "semantic_hash": "bfc7c94e60c7b660f67f8b8415c63a6c"
+  },
+  "Sources/LokaliteCore/Storage/VaultStoreMigrations.swift": {
+    "mtime": 1796129570.2035396,
+    "seen": 1796129578.2608862,
+    "ast_hash": "8b3f43afa6b1fb5b8e3b9c01e5c17da5",
+    "semantic_hash": "8b3f43afa6b1fb5b8e3b9c01e5c17da5"
+  },
+  "Sources/LokaliteCore/Storage/VaultStoreProjectQueries.swift": {
+    "mtime": 1796129570.2035396,
+    "seen": 1796129578.2609231,
+    "ast_hash": "95c05e4535b64c01df2c785df13c7e6b",
+    "semantic_hash": "95c05e4535b64c01df2c785df13c7e6b"
+  },
+  "Sources/LokaliteCore/Storage/VaultStoreSecretQueries.swift": {
+    "mtime": 1796129570.2035396,
+    "seen": 1796129578.2609591,
+    "ast_hash": "390f6929173d07dbceff7928fd011862",
+    "semantic_hash": "390f6929173d07dbceff7928fd011862"
+  },
+  "Sources/LokaliteCore/Storage/VaultStoreSupport.swift": {
+    "mtime": 1796129570.2035396,
+    "seen": 1796129578.2609954,
+    "ast_hash": "787fdb817a0417b0064be292ce667abd",
+    "semantic_hash": "787fdb817a0417b0064be292ce667abd"
+  },
+  "Sources/LokaliteCore/Vault.swift": {
+    "mtime": 1796129570.2035396,
+    "seen": 1796129578.2610316,
+    "ast_hash": "b6ba6a467ff768f1e29f57d4eb5a3357",
+    "semantic_hash": "b6ba6a467ff768f1e29f57d4eb5a3357"
+  },
+  "Sources/LokaliteCore/VaultConfiguration.swift": {
+    "mtime": 1796129570.2035396,
+    "seen": 1796129578.2610657,
+    "ast_hash": "b39c5ae897f3afcd2714c6e0a17fa5aa",
+    "semantic_hash": "b39c5ae897f3afcd2714c6e0a17fa5aa"
+  },
+  "Sources/LokaliteCore/VaultError.swift": {
+    "mtime": 1796129570.2045395,
+    "seen": 1796129578.2610996,
+    "ast_hash": "d08a47c9b0387072769521815fdccdf3",
+    "semantic_hash": "d08a47c9b0387072769521815fdccdf3"
+  },
+  "Sources/LokaliteCore/VaultService.swift": {
+    "mtime": 1796129570.2045395,
+    "seen": 1796129578.261158,
+    "ast_hash": "3625784160ae22e7b551cf60d3a015cc",
+    "semantic_hash": "3625784160ae22e7b551cf60d3a015cc"
+  },
+  "Sources/LokaliteCore/VaultSocket.swift": {
+    "mtime": 1796129570.2045395,
+    "seen": 1796129578.2612026,
+    "ast_hash": "e62bd8823a26f4d9672ef39f16ae67fc",
+    "semantic_hash": "e62bd8823a26f4d9672ef39f16ae67fc"
+  },
+  "Sources/LokaliteCore/VaultWireProtocol.swift": {
+    "mtime": 1796129570.2045395,
+    "seen": 1796129578.2612357,
+    "ast_hash": "be739befa3e192fc246b281140b8ac4e",
+    "semantic_hash": "be739befa3e192fc246b281140b8ac4e"
+  },
+  "Sources/lokalite/Commands/AddCommand.swift": {
+    "mtime": 1796129570.2055395,
+    "seen": 1796129578.2612684,
+    "ast_hash": "f0c6b0b348947a169eedcc1e83cc0065",
+    "semantic_hash": "f0c6b0b348947a169eedcc1e83cc0065"
+  },
+  "Sources/lokalite/Commands/AgentAccessCommand.swift": {
+    "mtime": 1796129570.2055395,
+    "seen": 1796129578.2613063,
+    "ast_hash": "f44e050a18095ba63ebcb67d49d11945",
+    "semantic_hash": "f44e050a18095ba63ebcb67d49d11945"
+  },
+  "Sources/lokalite/Commands/BackupCommand.swift": {
+    "mtime": 1796129570.2055395,
+    "seen": 1796129578.261345,
+    "ast_hash": "d693cca49e2320c39d9447f1963ee1e7",
+    "semantic_hash": "d693cca49e2320c39d9447f1963ee1e7"
+  },
+  "Sources/lokalite/Commands/CopyCommand.swift": {
+    "mtime": 1796129570.2055395,
+    "seen": 1796129578.261382,
+    "ast_hash": "d0a1bee852b3128176e1ac4a3cfb2cd1",
+    "semantic_hash": "d0a1bee852b3128176e1ac4a3cfb2cd1"
+  },
+  "Sources/lokalite/Commands/DeleteCommand.swift": {
+    "mtime": 1796129570.2065394,
+    "seen": 1796129578.2614188,
+    "ast_hash": "5344d69e3b4739a01fc8735b56c1a07a",
+    "semantic_hash": "5344d69e3b4739a01fc8735b56c1a07a"
+  },
+  "Sources/lokalite/Commands/EnvCommand.swift": {
+    "mtime": 1796129570.2065394,
+    "seen": 1796129578.2614553,
+    "ast_hash": "7e017de06763328d7fdae5a180e7bd3d",
+    "semantic_hash": "7e017de06763328d7fdae5a180e7bd3d"
+  },
+  "Sources/lokalite/Commands/ExportCommand.swift": {
+    "mtime": 1796129570.2065394,
+    "seen": 1796129578.261492,
+    "ast_hash": "eebd444802ef5adb8dd4aac0f03d9b84",
+    "semantic_hash": "eebd444802ef5adb8dd4aac0f03d9b84"
+  },
+  "Sources/lokalite/Commands/GetCommand.swift": {
+    "mtime": 1796129570.2065394,
+    "seen": 1796129578.261529,
+    "ast_hash": "553c0bb3daef61c0e4778b543165ee61",
+    "semantic_hash": "553c0bb3daef61c0e4778b543165ee61"
+  },
+  "Sources/lokalite/Commands/ImportCommand.swift": {
+    "mtime": 1796129570.2065394,
+    "seen": 1796129578.2615662,
+    "ast_hash": "42a64e6ee33d0841703b41907b0f2a33",
+    "semantic_hash": "42a64e6ee33d0841703b41907b0f2a33"
+  },
+  "Sources/lokalite/Commands/InitCommand.swift": {
+    "mtime": 1796129570.2065394,
+    "seen": 1796129578.2616034,
+    "ast_hash": "9e5c0fd64e092fb4af0d168934e0b887",
+    "semantic_hash": "9e5c0fd64e092fb4af0d168934e0b887"
+  },
+  "Sources/lokalite/Commands/InstallCommand.swift": {
+    "mtime": 1796129570.2075396,
+    "seen": 1796129578.2616403,
+    "ast_hash": "79d37daed1b5bde50747f9544a64fa0c",
+    "semantic_hash": "79d37daed1b5bde50747f9544a64fa0c"
+  },
+  "Sources/lokalite/Commands/ListCommand.swift": {
+    "mtime": 1796129570.2075396,
+    "seen": 1796129578.261677,
+    "ast_hash": "5742303ff9c1f0fc41b272d38ecfb148",
+    "semantic_hash": "5742303ff9c1f0fc41b272d38ecfb148"
+  },
+  "Sources/lokalite/Commands/LogCommand.swift": {
+    "mtime": 1796129570.2075396,
+    "seen": 1796129578.2617135,
+    "ast_hash": "6df4aee20f08f51d17128b1bdbb25f93",
+    "semantic_hash": "6df4aee20f08f51d17128b1bdbb25f93"
+  },
+  "Sources/lokalite/Commands/MCPCommand.swift": {
+    "mtime": 1796129570.2075396,
+    "seen": 1796129578.261752,
+    "ast_hash": "229a00ec185a1581a9d40443d8a73786",
+    "semantic_hash": "229a00ec185a1581a9d40443d8a73786"
+  },
+  "Sources/lokalite/Commands/ProjectCommand.swift": {
+    "mtime": 1796129570.2075396,
+    "seen": 1796129578.2617898,
+    "ast_hash": "f12f1823f0bb1f730f77e7538a08eec2",
+    "semantic_hash": "f12f1823f0bb1f730f77e7538a08eec2"
+  },
+  "Sources/lokalite/Commands/RestoreCommand.swift": {
+    "mtime": 1796129570.2075396,
+    "seen": 1796129578.2618272,
+    "ast_hash": "6d2c87649ed00b86839c125cf0854eb2",
+    "semantic_hash": "6d2c87649ed00b86839c125cf0854eb2"
+  },
+  "Sources/lokalite/Commands/RunCommand.swift": {
+    "mtime": 1796129570.2075396,
+    "seen": 1796129578.261864,
+    "ast_hash": "67f6b47370429c23015ab610392ef438",
+    "semantic_hash": "67f6b47370429c23015ab610392ef438"
+  },
+  "Sources/lokalite/Commands/SeedCommand.swift": {
+    "mtime": 1796129570.2085395,
+    "seen": 1796129578.261901,
+    "ast_hash": "0206677e7158d5a2a188b8c6c280df71",
+    "semantic_hash": "0206677e7158d5a2a188b8c6c280df71"
+  },
+  "Sources/lokalite/Commands/SetCommand.swift": {
+    "mtime": 1796129570.2085395,
+    "seen": 1796129578.2619379,
+    "ast_hash": "2e0acb1b0f62f4d6a6683bc4ec781052",
+    "semantic_hash": "2e0acb1b0f62f4d6a6683bc4ec781052"
+  },
+  "Sources/lokalite/Commands/ShellCommand.swift": {
+    "mtime": 1796129570.2085395,
+    "seen": 1796129578.2619746,
+    "ast_hash": "6cdfc20cef4f678325d6d2d9c5f89405",
+    "semantic_hash": "6cdfc20cef4f678325d6d2d9c5f89405"
+  },
+  "Sources/lokalite/Commands/StatusCommand.swift": {
+    "mtime": 1796129570.2085395,
+    "seen": 1796129578.2620108,
+    "ast_hash": "baee0795f5c11c16205f4f1276b6f7f9",
+    "semantic_hash": "baee0795f5c11c16205f4f1276b6f7f9"
+  },
+  "Sources/lokalite/Lokalite.swift": {
+    "mtime": 1796129570.2085395,
+    "seen": 1796129578.2620475,
+    "ast_hash": "429099fc4615e689bd2011bc2cf9068d",
+    "semantic_hash": "429099fc4615e689bd2011bc2cf9068d"
+  },
+  "Sources/lokalite/MCP/LokaliteMCPTools.swift": {
+    "mtime": 1796129570.2095394,
+    "seen": 1796129578.262081,
+    "ast_hash": "b8fd9e61a661151111ba9332eb4fa932",
+    "semantic_hash": "b8fd9e61a661151111ba9332eb4fa932"
+  },
+  "Sources/lokalite/MCP/MCPSecretHandoff.swift": {
+    "mtime": 1796129570.2095394,
+    "seen": 1796129578.26213,
+    "ast_hash": "c50fce7dfc5c74e5e6d79afee98a46b5",
+    "semantic_hash": "c50fce7dfc5c74e5e6d79afee98a46b5"
+  },
+  "Sources/lokalite/MCP/MCPServer.swift": {
+    "mtime": 1796129570.2095394,
+    "seen": 1796129578.262167,
+    "ast_hash": "51529fa46c4ce2b8a24c13edafc39bd7",
+    "semantic_hash": "51529fa46c4ce2b8a24c13edafc39bd7"
+  },
+  "Sources/lokalite/MCP/VaultDaemonLauncher.swift": {
+    "mtime": 1796129570.2095394,
+    "seen": 1796129578.2622128,
+    "ast_hash": "f5345064a16e0857122b0bb3bb506ffb",
+    "semantic_hash": "f5345064a16e0857122b0bb3bb506ffb"
+  },
+  "Tests/LokaliteCoreTests/ActivityLogTests.swift": {
+    "mtime": 1796129570.2105393,
+    "seen": 1796129578.2622497,
+    "ast_hash": "e3b2cc4fa1163a483cc3ca97e6dfd9f5",
+    "semantic_hash": "e3b2cc4fa1163a483cc3ca97e6dfd9f5"
+  },
+  "Tests/LokaliteCoreTests/AgentAccessPolicyTests.swift": {
+    "mtime": 1796129570.2105393,
+    "seen": 1796129578.2622836,
+    "ast_hash": "8070bb1283f8a44226cce6386767ca76",
+    "semantic_hash": "8070bb1283f8a44226cce6386767ca76"
+  },
+  "Tests/LokaliteCoreTests/AgentDetectionTests.swift": {
+    "mtime": 1796129570.2115395,
+    "seen": 1796129578.2623181,
+    "ast_hash": "08d222d4d16c8d60b235d27f8deb640d",
+    "semantic_hash": "08d222d4d16c8d60b235d27f8deb640d"
+  },
+  "Tests/LokaliteCoreTests/CallerIndependentApprovalTests.swift": {
+    "mtime": 1796129570.2115395,
+    "seen": 1796129578.262351,
+    "ast_hash": "49fa4cc674517b7f5ab0105153bc3c01",
+    "semantic_hash": "49fa4cc674517b7f5ab0105153bc3c01"
+  },
+  "Tests/LokaliteCoreTests/ClientAgentContextTests.swift": {
+    "mtime": 1796129570.2115395,
+    "seen": 1796129578.2623844,
+    "ast_hash": "b7382b767e31dcbaa6d8c3f445bf5733",
+    "semantic_hash": "b7382b767e31dcbaa6d8c3f445bf5733"
+  },
+  "Tests/LokaliteCoreTests/DaemonUnlockTests.swift": {
+    "mtime": 1796129570.2115395,
+    "seen": 1796129578.2624269,
+    "ast_hash": "61547a5d5574743a5801f03be6f111d0",
+    "semantic_hash": "61547a5d5574743a5801f03be6f111d0"
+  },
+  "Tests/LokaliteCoreTests/EnvironmentSwitchingTests.swift": {
+    "mtime": 1796129570.2115395,
+    "seen": 1796129578.2624607,
+    "ast_hash": "35c525d055f580bc693b16192aba764d",
+    "semantic_hash": "35c525d055f580bc693b16192aba764d"
+  },
+  "Tests/LokaliteCoreTests/LokaliteCoreTests.swift": {
+    "mtime": 1796129570.2125394,
+    "seen": 1796129578.2624931,
+    "ast_hash": "04edc5c35c16c47f55e99760477dd007",
+    "semantic_hash": "04edc5c35c16c47f55e99760477dd007"
+  },
+  "Tests/LokaliteCoreTests/MCPToolsTests.swift": {
+    "mtime": 1796129570.2125394,
+    "seen": 1796129578.2625313,
+    "ast_hash": "3b41f4b34da85cabc977884edc602e50",
+    "semantic_hash": "3b41f4b34da85cabc977884edc602e50"
+  },
+  "Tests/LokaliteCoreTests/PeerCodeSignatureTests.swift": {
+    "mtime": 1796129570.2125394,
+    "seen": 1796129578.2625647,
+    "ast_hash": "3c052e6aa2638aaac27a556ef424ebf9",
+    "semantic_hash": "3c052e6aa2638aaac27a556ef424ebf9"
+  },
+  "Tests/LokaliteCoreTests/SecretReferenceTests.swift": {
+    "mtime": 1796129570.2125394,
+    "seen": 1796129578.2625978,
+    "ast_hash": "d1bb23db54d8736ef41cddc4aadde16a",
+    "semantic_hash": "d1bb23db54d8736ef41cddc4aadde16a"
+  },
+  "Tests/LokaliteCoreTests/VaultSocketTests.swift": {
+    "mtime": 1796129570.2125394,
+    "seen": 1796129578.2626307,
+    "ast_hash": "a64c31ac361a840fb7fe87d6d72b862b",
+    "semantic_hash": "a64c31ac361a840fb7fe87d6d72b862b"
+  },
+  "Tests/LokaliteCoreTests/VaultWireTests.swift": {
+    "mtime": 1796129570.2125394,
+    "seen": 1796129578.2626634,
+    "ast_hash": "c27a217db4d2594a35f2642d04c5b3e6",
+    "semantic_hash": "c27a217db4d2594a35f2642d04c5b3e6"
+  },
+  "Tests/LokaliteCoreTests/VaultWriteValidationTests.swift": {
+    "mtime": 1796129570.2125394,
+    "seen": 1796129578.2626958,
+    "ast_hash": "d2053a50989890058e294571a0e444bb",
+    "semantic_hash": "d2053a50989890058e294571a0e444bb"
+  },
+  "scripts/build-app.sh": {
+    "mtime": 1796129570.2325392,
+    "seen": 1796129578.2627285,
+    "ast_hash": "8038327914746a8ad4cc6baf5845dd59",
+    "semantic_hash": "8038327914746a8ad4cc6baf5845dd59"
+  },
+  "scripts/gen_icon.py": {
+    "mtime": 1796129570.2335393,
+    "seen": 1796129578.2627578,
+    "ast_hash": "2e6de70410a6d74797449bd546b1e9be",
+    "semantic_hash": "2e6de70410a6d74797449bd546b1e9be"
+  },
+  "scripts/gen_menubar_icon.py": {
+    "mtime": 1796129570.2335393,
+    "seen": 1796129578.2627869,
+    "ast_hash": "4f1346b246bd627f40346b2fff5895b5",
+    "semantic_hash": "4f1346b246bd627f40346b2fff5895b5"
+  },
+  "scripts/release.sh": {
+    "mtime": 1796129570.2335393,
+    "seen": 1796129578.262816,
+    "ast_hash": "c061b5fb851121c3c2827c97074d65d6",
+    "semantic_hash": "c061b5fb851121c3c2827c97074d65d6"
+  },
+  "skills-lock.json": {
+    "mtime": 1796129570.2335393,
+    "seen": 1796129578.262845,
+    "ast_hash": "a77b3105fb20b69b4344dfbfd59c73a1",
+    "semantic_hash": "a77b3105fb20b69b4344dfbfd59c73a1",
+    "ast_empty": true
+  }
+}
