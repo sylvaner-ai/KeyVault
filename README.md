@@ -1,6 +1,6 @@
 # KeyVault
 
-Gestionnaire de secrets **local** pour macOS : clés d'API, jetons et identifiants, rangés par projet et par environnement.
+Gestionnaire de secrets **local** pour macOS : clés d'API, jetons et identifiants, rangés par projet, avec deux environnements : **Dev** et **Prod**.
 Application de barre des menus (SwiftUI). Usage personnel, jamais publiée.
 
 - **Local d'abord** : aucun cloud, aucun compte, aucune télémétrie.
@@ -24,7 +24,7 @@ cd KeyVault
 swift build -c release
 ```
 
-Construire l'application (`.app`, avec la traduction française) :
+Construire l'application (`.app`) :
 
 ```bash
 scripts/build-app.sh
@@ -42,15 +42,17 @@ swift test
 
 1. Ouvrez l'application. Au premier lancement, elle crée la clé du coffre dans votre trousseau.
 2. Créez un projet, ou importez un fichier (`.env`, `.txt` ou `.md`).
-3. Choisissez un environnement (dev, staging, production) et ajoutez vos secrets.
+3. Ajoutez vos secrets. Un nom contenant `sandbox`, `dev`, `test`, `local`, `staging`, `debug` ou `demo`
+   est rangé en **Dev**, tout le reste en **Prod**. Vous pouvez changer d'environnement ensuite.
 4. Copiez une valeur : le presse-papiers est effacé après un délai réglable.
 
-Raccourcis : **⌘K** chercher un projet ou un secret, **⌘F** filtrer les secrets, **⌘N** nouveau secret,
-**⇧⌘C** copier le secret sélectionné, **⇧⌘E** exporter, **⌘L** verrouiller.
+Raccourcis : **⌘F** rechercher, **⌘N** nouveau secret, **⇧⌘N** nouveau projet, **⏎** copier le secret sélectionné,
+**Espace** afficher la valeur, **⇧⌘E** exporter, **⌘L** verrouiller, **⌘,** réglages.
+Dans la barre des menus : **⏎** copie, **⌥⏎** copie `NOM=valeur`, **⌘⏎** affiche la valeur.
 
 ## Exporter
 
-Bouton **Export** de la barre latérale (ou **⇧⌘E**) :
+Menu **⋯** de la barre d'outils, puis **Exporter…** (ou **⇧⌘E**) :
 
 | Export | Contenu | Protection |
 | --- | --- | --- |
@@ -63,15 +65,15 @@ Le fichier se réimporte à l'identique. L'écriture est **atomique** : en cas d
 
 ## Importer et restaurer
 
-- **Import d'un fichier** (menu « New » ou clic droit sur un projet) : choisissez un `.env`, un `.txt` ou un `.md`
-  (ou un dossier contenant un `.env`). Un aperçu classe chaque clé en *Nouveau*, *Identique* ou *Différent*.
-  Pour les doublons, choisissez **Ignorer**, **Écraser** ou **Choisir** clé par clé. Rien n'est remplacé sans votre accord.
+- **Import** (**Nouveau secret → Importer un .env**, ou menu **⋯**) : collez le contenu ou choisissez un `.env`, un `.txt` ou un `.md`.
+  Chaque clé est rangée en Dev ou en Prod d'après son nom. Un aperçu la classe *Nouveau*, *Identique* ou *Différent*.
+  Rien n'est remplacé sans que vous cochiez « Remplacer ».
 - **Formats lus** :
   - `.env` : `CLE=valeur`, `export CLE=valeur`, guillemets, commentaires `#`.
   - `.txt` et `.md` : `CLE=valeur` ou `CLE: valeur`, puces (`-`, `*`, `1.`), `**CLE**`, `` `CLE` ``,
     tableaux Markdown `| CLE | valeur |`. Les titres, blocs de code et phrases sont ignorés.
-  - Une ligne comme `Note: texte` est lue comme une clé : décochez-la dans l'aperçu.
-- **Restauration d'une archive** (« Restore from archive… », aussi sur l'écran d'accueil) : choisissez le fichier,
+  - Une ligne comme `Note: texte` est lue comme une clé : retirez-la du texte collé avant d'importer.
+- **Restauration d'une archive** (menu **⋯ → Restaurer une archive…**, ou Réglages → Sauvegardes) : choisissez le fichier,
   saisissez le mot de passe, vérifiez l'aperçu, puis restaurez. Utile après une réinstallation ou pour changer de Mac.
 
 ## Sauvegardes automatiques
@@ -82,9 +84,9 @@ KeyVault enregistre un instantané chiffré dans `~/Library/Application Support/
 - Chiffré avec la clé du coffre de **ce Mac** ; il ne quitte jamais le Mac et n'est pas lisible ailleurs.
 - 10 versions conservées par défaut (de 1 à 50). Aucun instantané si rien n'a changé.
 - Si l'instantané ne peut pas être écrit, **la modification est refusée**.
-- Réglages et restauration : Réglages → Backups.
+- Réglages et restauration : Réglages → Sauvegardes.
 
-Pour **changer de Mac**, utilisez l'archive à mot de passe (`backup --all`), pas un instantané.
+Pour **changer de Mac**, utilisez l'archive à mot de passe (Réglages → Sauvegardes → Exporter), pas un instantané.
 
 ## Sécurité
 
@@ -98,13 +100,12 @@ Pour **changer de Mac**, utilisez l'archive à mot de passe (`backup --all`), pa
 
 ## Limites
 
-- **Métadonnées en clair** : noms de secrets, descriptions, noms de projets, chemins liés et journal d'activité
+- **Métadonnées en clair** : noms de secrets, descriptions, noms de projets et journal d'activité
   ne sont pas chiffrés dans `vault.db` (ils s'appuient sur FileVault et les permissions de votre session).
 - **Instantanés** : liés à la clé de ce Mac. Restaurer remet les anciennes valeurs et les secrets supprimés ;
   les secrets créés depuis sont conservés.
 - **Import et restauration** : non transactionnels. Un instantané est pris avant tout écrasement, ce qui permet de revenir en arrière.
-- **Traduction** : l'interface suit la langue du système (anglais, français). Certains messages d'erreur du cœur restent en anglais.
-  Le français n'apparaît que dans l'application empaquetée (`scripts/build-app.sh`).
+- **Langue** : l'interface est en français uniquement.
 - **Pas de réseau** : l'app ne contacte aucun serveur, n'a pas de mise à jour automatique et ne partage rien.
   Pour changer de Mac, exportez l'archive chiffrée et transmettez le mot de passe par un autre canal.
 

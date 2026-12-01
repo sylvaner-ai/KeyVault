@@ -5,6 +5,9 @@ Gestionnaire personnel de secrets pour macOS (SwiftUI, barre des menus). Usage p
 ## Périmètre
 
 - Projets > environnements > secrets, chiffrés (AES-256-GCM, clé dans le trousseau).
+- Deux environnements par projet : `Dev` et `Prod` (`StandardEnvironment`). À l'import, un nom contenant sandbox, dev, test, local, staging, debug ou demo va en `Dev`, le reste en `Prod`.
+- Pas de catégories de secrets, pas de dossier lié : l'interface ne les montre plus.
+- Interface en français uniquement (textes écrits directement dans le code, pas de `Localizable.strings`).
 - Import : `.env`, `.txt`, `.md` (`EnvFileFormat.parse(content:fileExtension:)`).
 - Export : `.env`, `.txt` (un environnement, en clair) et archive chiffrée du coffre entier.
 - Sauvegardes automatiques (instantanés), journal d'activité, verrouillage Touch ID.
@@ -15,7 +18,8 @@ Gestionnaire personnel de secrets pour macOS (SwiftUI, barre des menus). Usage p
 - `Sources/KeyVaultCore` : coffre, stockage GRDB, crypto, formats d'import/export, sauvegardes.
 - `Sources/KeyVaultApp` : application SwiftUI.
 - `Tests/KeyVaultCoreTests` : tests du cœur (`swift test`, macOS uniquement).
-- Les colonnes SQLite `agent_access`, `agent`, `peer_team` restent dans le schéma (migrations) mais ne sont plus lues.
+- Les colonnes SQLite `agent_access`, `agent`, `peer_team` et `projects.path` restent dans le schéma mais ne sont plus lues par l'interface.
+- `Sources/KeyVaultApp/Views` : `MainWindow` (fenêtre à trois zones), `VaultPopover` (barre des menus), `SettingsView` (⌘,), `Sheets` (ajout, édition, projet, historique).
 
 ## Contraintes
 

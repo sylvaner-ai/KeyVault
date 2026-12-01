@@ -22,9 +22,11 @@ public enum StandardEnvironment {
     public static func group(
         _ pairs: [(name: String, value: String)]
     ) -> [(environment: String, pairs: [(name: String, value: String)])] {
-        all.compactMap { environment in
+        var groups: [(environment: String, pairs: [(name: String, value: String)])] = []
+        for environment in all {
             let matching = pairs.filter { guess(forSecretNamed: $0.name) == environment }
-            return matching.isEmpty ? nil : (environment, matching)
+            if !matching.isEmpty { groups.append((environment: environment, pairs: matching)) }
         }
+        return groups
     }
 }
