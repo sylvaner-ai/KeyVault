@@ -128,7 +128,6 @@ final class VaultViewModel {
         projectSecretCount = 0
         activityEntries = []
         isLocked = true
-        NotificationCenter.default.post(name: .vaultDidLock, object: nil)
         closeVisibleSurfaces()
     }
 
