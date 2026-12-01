@@ -17,9 +17,9 @@ final class SnapshotStoreTests: XCTestCase {
 
     private func payload(_ value: String) -> VaultArchivePayload {
         VaultArchivePayload(createdAt: "now", projects: [
-            ArchiveProject(name: "app", environments: [ArchiveEnvironment(name: "Default")], secrets: [
-                ArchiveSecret(name: "KEY", category: "other",
-                              values: [ArchiveValue(environment: "Default", value: value)]),
+            ArchiveProject(name: "app", environments: [ArchiveEnvironment(name: "Prod")], secrets: [
+                ArchiveSecret(name: "KEY",
+                              values: [ArchiveValue(environment: "Prod", value: value)]),
             ]),
         ])
     }
@@ -129,11 +129,11 @@ final class AutomaticBackupVaultTests: XCTestCase {
     func testDeleteTakesASnapshotThatStillHoldsTheSecret() throws {
         let (vault, _) = try makeVault()
         let project = try vault.addProject(name: "app")
-        _ = try vault.add(name: "TOKEN", value: "keep-me", projectId: project.id, environmentName: "Default")
+        _ = try vault.add(name: "TOKEN", value: "keep-me", projectId: project.id, environmentName: "Prod")
 
         try vault.delete(name: "TOKEN", projectId: project.id)
 
-        XCTAssertTrue(try vault.list(projectId: project.id, environmentName: "Default").isEmpty)
+        XCTAssertTrue(try vault.list(projectId: project.id, environmentName: "Prod").isEmpty)
         let snapshot = try XCTUnwrap(vault.listSnapshots().first)
         XCTAssertEqual(snapshot.reason, "delete-secret")
         XCTAssertEqual(values(in: try vault.readSnapshot(snapshot))["TOKEN@Default"], "keep-me")
@@ -142,9 +142,9 @@ final class AutomaticBackupVaultTests: XCTestCase {
     func testEditKeepsTheOldValueInTheSnapshotAndRestoreBringsItBack() throws {
         let (vault, _) = try makeVault()
         let project = try vault.addProject(name: "app")
-        _ = try vault.add(name: "TOKEN", value: "old", projectId: project.id, environmentName: "Default")
+        _ = try vault.add(name: "TOKEN", value: "old", projectId: project.id, environmentName: "Prod")
 
-        _ = try vault.set(name: "TOKEN", value: "new", projectId: project.id, environmentName: "Default")
+        _ = try vault.set(name: "TOKEN", value: "new", projectId: project.id, environmentName: "Prod")
 
         let snapshot = try XCTUnwrap(vault.listSnapshots().first)
         let payload = try vault.readSnapshot(snapshot)
@@ -153,17 +153,17 @@ final class AutomaticBackupVaultTests: XCTestCase {
         let plan = try vault.planArchiveImport(payload)
         let summary = try vault.importArchive(payload, overwriteKeys: plan.conflictKeys)
         XCTAssertEqual(summary.updated, 1)
-        XCTAssertEqual(try vault.list(projectId: project.id, environmentName: "Default").first?.value, "old")
+        XCTAssertEqual(try vault.list(projectId: project.id, environmentName: "Prod").first?.value, "old")
     }
 
     func testImportOverwriteSnapshotsOnceBeforeTheBatch() throws {
         let (vault, _) = try makeVault()
         let project = try vault.addProject(name: "app")
-        _ = try vault.add(name: "A", value: "1", projectId: project.id, environmentName: "Default")
-        _ = try vault.add(name: "B", value: "2", projectId: project.id, environmentName: "Default")
+        _ = try vault.add(name: "A", value: "1", projectId: project.id, environmentName: "Prod")
+        _ = try vault.add(name: "B", value: "2", projectId: project.id, environmentName: "Prod")
 
         try vault.importEnv(pairs: [("A", "x"), ("B", "y")], projectId: project.id,
-                            environmentName: "Default", overwrite: true)
+                            environmentName: "Prod", overwrite: true)
 
         let snapshots = vault.listSnapshots()
         XCTAssertEqual(snapshots.count, 1)
@@ -173,8 +173,8 @@ final class AutomaticBackupVaultTests: XCTestCase {
     func testNonDestructiveAddDoesNotSnapshot() throws {
         let (vault, _) = try makeVault()
         let project = try vault.addProject(name: "app")
-        _ = try vault.add(name: "A", value: "1", projectId: project.id, environmentName: "Default")
-        try vault.importEnv(pairs: [("A", "x")], projectId: project.id, environmentName: "Default",
+        _ = try vault.add(name: "A", value: "1", projectId: project.id, environmentName: "Prod")
+        try vault.importEnv(pairs: [("A", "x")], projectId: project.id, environmentName: "Prod",
                             overwrite: false)
         XCTAssertTrue(vault.listSnapshots().isEmpty)
     }
@@ -183,7 +183,7 @@ final class AutomaticBackupVaultTests: XCTestCase {
         let (vault, _) = try makeVault()
         try vault.setAutoBackupPolicy(SnapshotPolicy(enabled: false, retention: 10))
         let project = try vault.addProject(name: "app")
-        _ = try vault.add(name: "A", value: "1", projectId: project.id, environmentName: "Default")
+        _ = try vault.add(name: "A", value: "1", projectId: project.id, environmentName: "Prod")
         try vault.delete(name: "A", projectId: project.id)
         XCTAssertTrue(vault.listSnapshots().isEmpty)
         XCTAssertFalse(vault.autoBackupPolicy().enabled)
@@ -198,9 +198,9 @@ final class AutomaticBackupVaultTests: XCTestCase {
 
         let project = try vault.addProject(name: "app")
         for index in 0..<4 {
-            _ = try vault.add(name: "K\(index)", value: "v", projectId: project.id, environmentName: "Default")
+            _ = try vault.add(name: "K\(index)", value: "v", projectId: project.id, environmentName: "Prod")
             try vault.delete(name: "K\(index)", projectId: project.id)
-            _ = try vault.add(name: "S\(index)", value: "v", projectId: project.id, environmentName: "Default")
+            _ = try vault.add(name: "S\(index)", value: "v", projectId: project.id, environmentName: "Prod")
             try vault.createSnapshot(reason: "manual")
             Thread.sleep(forTimeInterval: 0.01)
         }
@@ -213,14 +213,14 @@ final class AutomaticBackupVaultTests: XCTestCase {
         try Data("x".utf8).write(to: blocker)
         let (vault, _) = try makeVault(snapshotDirectory: blocker.appendingPathComponent("Backups"))
         let project = try vault.addProject(name: "app")
-        _ = try vault.add(name: "TOKEN", value: "v", projectId: project.id, environmentName: "Default")
+        _ = try vault.add(name: "TOKEN", value: "v", projectId: project.id, environmentName: "Prod")
 
         XCTAssertThrowsError(try vault.delete(name: "TOKEN", projectId: project.id)) { error in
             guard case VaultError.snapshotFailed = error else {
                 return XCTFail("Expected snapshotFailed, got \(error)")
             }
         }
-        XCTAssertEqual(try vault.list(projectId: project.id, environmentName: "Default").count, 1,
+        XCTAssertEqual(try vault.list(projectId: project.id, environmentName: "Prod").count, 1,
                        "the secret must still exist")
     }
 }

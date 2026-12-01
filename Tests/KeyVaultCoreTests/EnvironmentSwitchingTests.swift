@@ -41,7 +41,7 @@ final class EnvironmentSwitchingTests: XCTestCase {
 
         let staging = try vault.get(name: "DB", projectId: project.id, environmentName: "staging")
         XCTAssertEqual(staging.value, "stg-val")
-        XCTAssertEqual(try vault.listProjects().first?.activeEnvironment, "Default")
+        XCTAssertEqual(try vault.listProjects().first?.activeEnvironment, "Prod")
     }
 
     func testSetActiveEnvironmentPostsSyncNotification() throws {

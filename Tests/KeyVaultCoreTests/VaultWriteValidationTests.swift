@@ -2,7 +2,7 @@ import XCTest
 @testable import KeyVaultCore
 
 /// Covers the write-path correctness fixes from the 2026-07-03 adversarial audit:
-/// secret-name validation (M5) and the add-in-new-environment category (L2).
+/// secret-name validation (M5) and the add-in-new-environment metadata (L2).
 final class VaultWriteValidationTests: XCTestCase {
     private func makeVault() throws -> Vault {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -36,21 +36,20 @@ final class VaultWriteValidationTests: XCTestCase {
 
     // MARK: - L2
 
-    func testAddInNewEnvironmentReturnsPersistedCategoryNotAReInference() throws {
+    func testAddInNewEnvironmentReturnsPersistedMetadata() throws {
         let vault = try makeVault()
         let project = try vault.addProject(name: "App", path: nil)
-        _ = try vault.addEnvironment(name: "prod", projectId: project.id, color: nil)
 
-        let created = try vault.add(name: "API_TOKEN", value: "v", category: .apiKey,
-                                    projectId: project.id, environmentName: "Default")
+        let created = try vault.add(name: "API_TOKEN", value: "v", description: "first",
+                                    projectId: project.id, environmentName: "Prod")
         // Re-adding the same secret in another environment reuses the existing
-        // row; the metadata args are ignored, so the returned category must be the
-        // persisted one, not the category passed on this call.
-        let reused = try vault.add(name: "API_TOKEN", value: "v2", category: .password,
-                                   projectId: project.id, environmentName: "prod")
+        // row; the metadata args are ignored, so the returned description must be the
+        // persisted one, not the one passed on this call.
+        let reused = try vault.add(name: "API_TOKEN", value: "v2", description: "second",
+                                   projectId: project.id, environmentName: "Dev")
 
-        XCTAssertEqual(reused.category, .apiKey)
-        XCTAssertEqual(reused.category, created.category)
-        XCTAssertEqual(try vault.get(name: "API_TOKEN", projectId: project.id).category, .apiKey)
+        XCTAssertEqual(reused.description, "first")
+        XCTAssertEqual(reused.description, created.description)
+        XCTAssertEqual(try vault.get(name: "API_TOKEN", projectId: project.id).description, "first")
     }
 }

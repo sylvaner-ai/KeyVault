@@ -13,9 +13,9 @@ final class ImportPlanTests: XCTestCase {
 
     private func seededProject(_ vault: Vault) throws -> Project {
         let project = try vault.addProject(name: "app")
-        _ = try vault.add(name: "SAME", value: "1", projectId: project.id, environmentName: "Default")
-        _ = try vault.add(name: "DIFF", value: "old", projectId: project.id, environmentName: "Default")
-        _ = try vault.add(name: "DIFF2", value: "old2", projectId: project.id, environmentName: "Default")
+        _ = try vault.add(name: "SAME", value: "1", projectId: project.id, environmentName: "Prod")
+        _ = try vault.add(name: "DIFF", value: "old", projectId: project.id, environmentName: "Prod")
+        _ = try vault.add(name: "DIFF2", value: "old2", projectId: project.id, environmentName: "Prod")
         return project
     }
 
@@ -27,7 +27,7 @@ final class ImportPlanTests: XCTestCase {
         let vault = try makeVault()
         let project = try seededProject(vault)
 
-        let plan = try vault.planEnvImport(pairs: pairs, projectId: project.id, environmentName: "Default")
+        let plan = try vault.planEnvImport(pairs: pairs, projectId: project.id, environmentName: "Prod")
         let byName = Dictionary(uniqueKeysWithValues: plan.items.map { ($0.name, $0.status) })
         XCTAssertEqual(byName["SAME"], .unchanged)
         XCTAssertEqual(byName["DIFF"], .conflict)
@@ -40,9 +40,9 @@ final class ImportPlanTests: XCTestCase {
     func testPlanWritesNothing() throws {
         let vault = try makeVault()
         let project = try seededProject(vault)
-        _ = try vault.planEnvImport(pairs: pairs, projectId: project.id, environmentName: "Default")
+        _ = try vault.planEnvImport(pairs: pairs, projectId: project.id, environmentName: "Prod")
 
-        let values = try vault.list(projectId: project.id, environmentName: "Default")
+        let values = try vault.list(projectId: project.id, environmentName: "Prod")
         XCTAssertEqual(Set(values.map(\.name)), ["SAME", "DIFF", "DIFF2"])
         XCTAssertEqual(values.first(where: { $0.name == "DIFF" })?.value, "old")
     }
@@ -50,7 +50,7 @@ final class ImportPlanTests: XCTestCase {
     func testPlanItemsNeverContainValues() throws {
         let vault = try makeVault()
         let project = try seededProject(vault)
-        let plan = try vault.planEnvImport(pairs: pairs, projectId: project.id, environmentName: "Default")
+        let plan = try vault.planEnvImport(pairs: pairs, projectId: project.id, environmentName: "Prod")
         let description = String(describing: plan)
         XCTAssertFalse(description.contains("new2"))
         XCTAssertFalse(description.contains("old2"))
@@ -61,11 +61,11 @@ final class ImportPlanTests: XCTestCase {
         let project = try seededProject(vault)
 
         let summary = try vault.importEnv(pairs: pairs, projectId: project.id,
-                                          environmentName: "Default", overwriteNames: ["DIFF"])
+                                          environmentName: "Prod", overwriteNames: ["DIFF"])
         XCTAssertEqual(summary, ImportSummary(added: 1, updated: 1, skipped: 2))
 
         let values = Dictionary(uniqueKeysWithValues:
-            try vault.list(projectId: project.id, environmentName: "Default").map { ($0.name, $0.value) })
+            try vault.list(projectId: project.id, environmentName: "Prod").map { ($0.name, $0.value) })
         XCTAssertEqual(values["DIFF"], "new")
         XCTAssertEqual(values["DIFF2"], "old2", "unchosen conflicts keep their value")
         XCTAssertEqual(values["FRESH"], "f")
@@ -75,9 +75,9 @@ final class ImportPlanTests: XCTestCase {
         let vault = try makeVault()
         let project = try seededProject(vault)
         let summary = try vault.importEnv(pairs: pairs, projectId: project.id,
-                                          environmentName: "Default", overwriteNames: [])
+                                          environmentName: "Prod", overwriteNames: [])
         XCTAssertEqual(summary.updated, 0)
-        XCTAssertEqual(try vault.list(projectId: project.id, environmentName: "Default")
+        XCTAssertEqual(try vault.list(projectId: project.id, environmentName: "Prod")
             .first(where: { $0.name == "DIFF" })?.value, "old")
     }
 
@@ -85,34 +85,34 @@ final class ImportPlanTests: XCTestCase {
         let vault = try makeVault()
         let project = try seededProject(vault)
         let payload = VaultArchivePayload(createdAt: "now", projects: [
-            ArchiveProject(name: "app", environments: [ArchiveEnvironment(name: "Default"),
-                                                        ArchiveEnvironment(name: "prod")], secrets: [
-                ArchiveSecret(name: "SAME", category: "other",
-                              values: [ArchiveValue(environment: "Default", value: "1")]),
-                ArchiveSecret(name: "DIFF", category: "other",
-                              values: [ArchiveValue(environment: "Default", value: "new"),
-                                       ArchiveValue(environment: "prod", value: "p")]),
-                ArchiveSecret(name: "DIFF2", category: "other",
-                              values: [ArchiveValue(environment: "Default", value: "new2")]),
+            ArchiveProject(name: "app", environments: [ArchiveEnvironment(name: "Prod"),
+                                                        ArchiveEnvironment(name: "live")], secrets: [
+                ArchiveSecret(name: "SAME",
+                              values: [ArchiveValue(environment: "Prod", value: "1")]),
+                ArchiveSecret(name: "DIFF",
+                              values: [ArchiveValue(environment: "Prod", value: "new"),
+                                       ArchiveValue(environment: "live", value: "p")]),
+                ArchiveSecret(name: "DIFF2",
+                              values: [ArchiveValue(environment: "Prod", value: "new2")]),
             ]),
-            ArchiveProject(name: "brand-new", environments: [ArchiveEnvironment(name: "Default")], secrets: [
-                ArchiveSecret(name: "X", category: "other",
-                              values: [ArchiveValue(environment: "Default", value: "x")]),
+            ArchiveProject(name: "brand-new", environments: [ArchiveEnvironment(name: "Prod")], secrets: [
+                ArchiveSecret(name: "X",
+                              values: [ArchiveValue(environment: "Prod", value: "x")]),
             ]),
         ])
 
         let plan = try vault.planArchiveImport(payload)
         XCTAssertEqual(plan.unchangedCount, 1)
         XCTAssertEqual(plan.conflictCount, 2)
-        XCTAssertEqual(plan.newCount, 2) // DIFF in the missing "prod" environment, and brand-new/X
+        XCTAssertEqual(plan.newCount, 2) // DIFF in the missing "live" environment, and brand-new/X
 
-        let chosen = ImportItemKey.make(project: "app", environment: "Default", name: "DIFF")
+        let chosen = ImportItemKey.make(project: "app", environment: "Prod", name: "DIFF")
         XCTAssertTrue(plan.conflictKeys.contains(chosen))
 
         let summary = try vault.importArchive(payload, overwriteKeys: [chosen])
         XCTAssertEqual(summary.updated, 1)
         let values = Dictionary(uniqueKeysWithValues:
-            try vault.list(projectId: project.id, environmentName: "Default").map { ($0.name, $0.value) })
+            try vault.list(projectId: project.id, environmentName: "Prod").map { ($0.name, $0.value) })
         XCTAssertEqual(values["DIFF"], "new")
         XCTAssertEqual(values["DIFF2"], "old2")
     }

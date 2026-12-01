@@ -35,32 +35,32 @@ final class CriticalFlowTests: XCTestCase {
         let project = try source.addProject(name: "app")
         let tricky = ["PLAIN": "abc", "QUOTED": #"say "hi" \o/"#, "MULTI": "line1\nline2", "EMPTY": ""]
         for (name, value) in tricky {
-            _ = try source.add(name: name, value: value, projectId: project.id, environmentName: "Default")
+            _ = try source.add(name: name, value: value, projectId: project.id, environmentName: "Prod")
         }
 
-        let exported = try source.exportEnvFile(projectId: project.id, environmentName: "Default")
+        let exported = try source.exportEnvFile(projectId: project.id, environmentName: "Prod")
         let file = root.appendingPathComponent("app.env")
         try AtomicFileWriter.write(exported.data, to: file)
 
         let pairs = EnvFileFormat.parse(try String(contentsOf: file, encoding: .utf8))
         let target = try makeVault()
-        let created = try target.createProjectFromEnv(name: "app", environmentName: "Default",
-                                                      linkPath: nil, pairs: pairs)
+        let created = try target.createProjectFromEnv(name: "app", environmentName: "Prod",
+                                                      pairs: pairs)
         XCTAssertEqual(created.summary.added, tricky.count)
-        XCTAssertEqual(try dump(target, project: "app", environment: "Default"), tricky)
+        XCTAssertEqual(try dump(target, project: "app", environment: "Prod"), tricky)
     }
 
     // MARK: Full backup
 
     private func populate(_ vault: Vault) throws {
         let app = try vault.addProject(name: "app", path: "/tmp/app")
-        _ = try vault.addEnvironment(name: "prod", projectId: app.id, color: "red")
-        _ = try vault.add(name: "API_KEY", value: "dev-1", description: "key", projectId: app.id, environmentName: "Default")
-        _ = try vault.add(name: "API_KEY", value: "prod-1", projectId: app.id, environmentName: "prod")
-        _ = try vault.add(name: "TOKEN", value: "t", projectId: app.id, environmentName: "Default")
-        _ = try vault.add(name: "ASK", value: "exported-too", projectId: app.id, environmentName: "Default")
+        _ = try vault.addEnvironment(name: "live", projectId: app.id, color: "red")
+        _ = try vault.add(name: "API_KEY", value: "dev-1", description: "key", projectId: app.id, environmentName: "Prod")
+        _ = try vault.add(name: "API_KEY", value: "prod-1", projectId: app.id, environmentName: "live")
+        _ = try vault.add(name: "TOKEN", value: "t", projectId: app.id, environmentName: "Prod")
+        _ = try vault.add(name: "ASK", value: "exported-too", projectId: app.id, environmentName: "Prod")
         let other = try vault.addProject(name: "other")
-        _ = try vault.add(name: "DB_URL", value: "postgres://x", projectId: other.id, environmentName: "Default")
+        _ = try vault.add(name: "DB_URL", value: "postgres://x", projectId: other.id, environmentName: "Prod")
     }
 
     func testFullBackupFileRestoresIntoFreshVault() throws {
@@ -80,10 +80,10 @@ final class CriticalFlowTests: XCTestCase {
 
         let summary = try target.importArchive(payload)
         XCTAssertEqual(summary.added, 5)
-        XCTAssertEqual(try dump(target, project: "app", environment: "Default"),
+        XCTAssertEqual(try dump(target, project: "app", environment: "Prod"),
                        ["API_KEY": "dev-1", "TOKEN": "t", "ASK": "exported-too"])
-        XCTAssertEqual(try dump(target, project: "app", environment: "prod"), ["API_KEY": "prod-1"])
-        XCTAssertEqual(try dump(target, project: "other", environment: "Default"), ["DB_URL": "postgres://x"])
+        XCTAssertEqual(try dump(target, project: "app", environment: "live"), ["API_KEY": "prod-1"])
+        XCTAssertEqual(try dump(target, project: "other", environment: "Prod"), ["DB_URL": "postgres://x"])
 
         // Restoring twice changes nothing and replaces nothing.
         let again = try target.importArchive(payload)
@@ -125,7 +125,7 @@ final class CriticalFlowTests: XCTestCase {
         let secrets = try target.decryptExport(legacy, passphrase: "legacy passphrase 1")
         let project = try target.addProject(name: "restored")
         let summary = try target.importEnv(pairs: secrets.map { (name: $0.key, value: $0.value) },
-                                           projectId: project.id, environmentName: "Default")
+                                           projectId: project.id, environmentName: "Prod")
         XCTAssertEqual(summary.added, secrets.count)
     }
 
@@ -134,14 +134,14 @@ final class CriticalFlowTests: XCTestCase {
     func testDeletedSecretComesBackFromTheAutomaticBackup() throws {
         let vault = try makeVault(snapshots: true)
         let project = try vault.addProject(name: "app")
-        _ = try vault.add(name: "PRECIOUS", value: "do-not-lose", projectId: project.id, environmentName: "Default")
+        _ = try vault.add(name: "PRECIOUS", value: "do-not-lose", projectId: project.id, environmentName: "Prod")
 
         try vault.delete(name: "PRECIOUS", projectId: project.id)
-        XCTAssertTrue(try dump(vault, project: "app", environment: "Default").isEmpty)
+        XCTAssertTrue(try dump(vault, project: "app", environment: "Prod").isEmpty)
 
         let snapshot = try XCTUnwrap(vault.listSnapshots().first)
         let payload = try vault.readSnapshot(snapshot)
         try vault.importArchive(payload)
-        XCTAssertEqual(try dump(vault, project: "app", environment: "Default"), ["PRECIOUS": "do-not-lose"])
+        XCTAssertEqual(try dump(vault, project: "app", environment: "Prod"), ["PRECIOUS": "do-not-lose"])
     }
 }

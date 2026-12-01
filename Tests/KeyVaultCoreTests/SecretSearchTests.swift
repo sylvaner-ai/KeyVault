@@ -15,10 +15,10 @@ final class SecretSearchTests: XCTestCase {
         let shop = try vault.addProject(name: "shop")
         _ = try vault.addEnvironment(name: "staging", projectId: shop.id)
         _ = try vault.add(name: "STRIPE_KEY", value: "sk-live-123", description: "Payments",
-                          projectId: shop.id, environmentName: "Default")
+                          projectId: shop.id, environmentName: "Prod")
         _ = try vault.add(name: "STRIPE_KEY", value: "sk-test-456", projectId: shop.id, environmentName: "staging")
         let blog = try vault.addProject(name: "blog")
-        _ = try vault.add(name: "DB_URL", value: "postgres://secret-host", projectId: blog.id, environmentName: "Default")
+        _ = try vault.add(name: "DB_URL", value: "postgres://secret-host", projectId: blog.id, environmentName: "Prod")
     }
 
     func testMatchesNameProjectEnvironmentAndDescription() throws {
@@ -43,7 +43,7 @@ final class SecretSearchTests: XCTestCase {
         let vault = try makeVault()
         try populate(vault)
         let hit = try XCTUnwrap(try vault.searchSecrets(query: "stripe").first)
-        XCTAssertEqual(hit.environments, ["Default", "staging"])
+        XCTAssertEqual(hit.environments, ["Prod", "staging"])
         XCTAssertFalse(String(describing: hit).contains("sk-live-123"))
     }
 
@@ -64,7 +64,7 @@ final class SecretSearchTests: XCTestCase {
         let unlocked = try makeVault()
         let many = try unlocked.addProject(name: "many")
         for index in 0..<5 {
-            _ = try unlocked.add(name: "KEY_\(index)", value: "v", projectId: many.id, environmentName: "Default")
+            _ = try unlocked.add(name: "KEY_\(index)", value: "v", projectId: many.id, environmentName: "Prod")
         }
         XCTAssertEqual(try unlocked.searchSecrets(query: "key", limit: 3).count, 3)
     }

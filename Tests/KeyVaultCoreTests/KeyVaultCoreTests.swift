@@ -56,50 +56,6 @@ final class VaultCryptoTests: XCTestCase {
     }
 }
 
-final class SecretCategoryTests: XCTestCase {
-    func testInfersApiKeyFromName() {
-        XCTAssertEqual(
-            SecretCategory.infer(name: "OPENAI_API_KEY", value: "sk-proj-123"),
-            .apiKey
-        )
-    }
-
-    func testInfersTokenFromKnownValuePrefix() {
-        XCTAssertEqual(
-            SecretCategory.infer(name: "GITHUB_AUTH", value: "ghp_1234567890"),
-            .token
-        )
-    }
-
-    func testInfersDatabaseFromUrlValue() {
-        XCTAssertEqual(
-            SecretCategory.infer(name: "PRIMARY_URL", value: "postgres://user:pass@localhost/app"),
-            .database
-        )
-    }
-
-    func testInfersCertificateFromPemValue() {
-        XCTAssertEqual(
-            SecretCategory.infer(name: "TLS_CHAIN", value: "-----BEGIN CERTIFICATE-----\nabc"),
-            .certificate
-        )
-    }
-
-    func testInfersPasswordBeforeGenericSecret() {
-        XCTAssertEqual(
-            SecretCategory.infer(name: "DATABASE_PASSWORD", value: "secret-value"),
-            .password
-        )
-    }
-
-    func testFallsBackToOtherForUnknownSecrets() {
-        XCTAssertEqual(
-            SecretCategory.infer(name: "MISC_VALUE", value: "plain text"),
-            .other
-        )
-    }
-}
-
 final class EnvFileFormatTests: XCTestCase {
     func testFormatsPlainValue() {
         XCTAssertEqual(EnvFileFormat.line(name: "API_KEY", value: "abc123"), "API_KEY=\"abc123\"")
@@ -450,7 +406,6 @@ final class VaultStoreDeletionTests: XCTestCase {
             name: name,
             description: nil,
             icon: nil,
-            category: SecretCategory.secret.rawValue,
             createdAt: timestamp,
             updatedAt: timestamp
         )
@@ -561,7 +516,7 @@ final class VaultResolutionTests: XCTestCase {
         let workspace = SecretWorkspace(vault: vault)
 
         let ctx = try workspace.resolveContext(projectName: "alpha")
-        XCTAssertEqual(ctx.environmentName, "Default")
+        XCTAssertEqual(ctx.environmentName, "Prod")
     }
 
     private func makeVault() throws -> Vault {
@@ -577,30 +532,30 @@ final class VaultResolutionTests: XCTestCase {
 }
 
 final class VaultImportCompositeTests: XCTestCase {
-    func testDefaultEnvironmentImportsIntoSeededDefault() throws {
+    func testProdEnvironmentImportsIntoSeededProd() throws {
         let vault = try makeVault()
 
         let result = try vault.createProjectFromEnv(
-            name: "alpha", environmentName: "Default", linkPath: "/tmp/alpha",
+            name: "alpha", environmentName: "Prod",
             pairs: [("API_KEY", "k1"), ("DB_URL", "postgres://x")], overwrite: false)
 
-        XCTAssertEqual(result.environmentName, "Default")
+        XCTAssertEqual(result.environmentName, "Prod")
         XCTAssertEqual(result.summary, ImportSummary(added: 2, updated: 0, skipped: 0))
         let envs = try vault.listEnvironments(projectId: result.project.id)
-        XCTAssertEqual(envs.map(\.name), ["Default"])
-        XCTAssertEqual(result.project.activeEnvironment, "Default")
+        XCTAssertEqual(envs.map(\.name), ["Dev", "Prod"])
+        XCTAssertEqual(result.project.activeEnvironment, "Prod")
     }
 
-    func testNonDefaultEnvironmentRenamesDefaultLeavingNoOrphan() throws {
+    func testCustomEnvironmentIsCreatedAndActivated() throws {
         let vault = try makeVault()
 
         let result = try vault.createProjectFromEnv(
-            name: "alpha", environmentName: "production", linkPath: nil,
+            name: "alpha", environmentName: "production",
             pairs: [("API_KEY", "k1")], overwrite: false)
 
         XCTAssertEqual(result.environmentName, "production")
         let envs = try vault.listEnvironments(projectId: result.project.id)
-        XCTAssertEqual(envs.map(\.name), ["production"], "the auto-created Default must be renamed, not left as an orphan")
+        XCTAssertEqual(Set(envs.map(\.name)), ["Dev", "Prod", "production"])
         XCTAssertEqual(result.project.activeEnvironment, "production")
         XCTAssertEqual(result.summary.added, 1)
     }
@@ -609,7 +564,7 @@ final class VaultImportCompositeTests: XCTestCase {
         let vault = try makeVault()
 
         let result = try vault.createProjectFromEnv(
-            name: "alpha", environmentName: "Default", linkPath: nil,
+            name: "alpha", environmentName: "Prod",
             pairs: [("API_KEY", "k1")], overwrite: false)
 
         XCTAssertEqual(try vault.activeProjectId(), result.project.id)
@@ -618,13 +573,13 @@ final class VaultImportCompositeTests: XCTestCase {
     func testOverwriteCountsDuplicatesAsUpdated() throws {
         let vault = try makeVault()
         let first = try vault.createProjectFromEnv(
-            name: "alpha", environmentName: "Default", linkPath: nil,
+            name: "alpha", environmentName: "Prod",
             pairs: [("API_KEY", "k1")], overwrite: false)
 
         // Re-import into the same project: same key, overwrite on.
         let summary = try vault.importEnv(
             pairs: [("API_KEY", "k2"), ("NEW_KEY", "n1")],
-            projectId: first.project.id, environmentName: "Default", overwrite: true)
+            projectId: first.project.id, environmentName: "Prod", overwrite: true)
 
         XCTAssertEqual(summary, ImportSummary(added: 1, updated: 1, skipped: 0))
     }
