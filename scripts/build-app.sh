@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Build a local KeyVault app bundle (.build/LokaliteApp.app) from the current
+# Build a local KeyVault app bundle (.build/KeyVaultApp.app) from the current
 # checkout: xcodebuild + manual bundle assembly + ad-hoc signature.
 #
 # Usage: scripts/build-app.sh [Release|Debug]   (default: Release)
-#   Release -> prod vault/keychain (com.lokalite.vault)
-#   Debug   -> dev  vault/keychain (com.lokalite.vault.dev)
+#   Release -> prod vault/keychain (com.keyvault.vault)
+#   Debug   -> dev  vault/keychain (com.keyvault.vault.dev)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -13,21 +13,21 @@ VERSION="$(git describe --tags --abbrev=0 2>/dev/null || echo 0.0.0)"
 SHORT_VERSION="${VERSION#v}-local"
 DD=".build/dd"
 PRODUCTS="$DD/Build/Products/$CONFIG"
-APP=".build/LokaliteApp.app"
+APP=".build/KeyVaultApp.app"
 
 echo "==> Building app with xcodebuild ($CONFIG)…"
-xcodebuild build -scheme LokaliteApp -configuration "$CONFIG" \
+xcodebuild build -scheme KeyVaultApp -configuration "$CONFIG" \
   -derivedDataPath "$DD" -destination "platform=macOS" \
   CODE_SIGNING_ALLOWED=NO >/dev/null
 
 echo "==> Assembling $APP …"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$PRODUCTS/LokaliteApp" "$APP/Contents/MacOS/LokaliteApp"
+cp "$PRODUCTS/KeyVaultApp" "$APP/Contents/MacOS/KeyVaultApp"
 cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp -R "$PRODUCTS"/*.bundle "$APP/Contents/Resources/" 2>/dev/null || true
 # SwiftUI looks up translated strings in the main bundle, so ship the .lproj folders there.
-cp -R Sources/LokaliteApp/Localization/*.lproj "$APP/Contents/Resources/"
+cp -R Sources/KeyVaultApp/Localization/*.lproj "$APP/Contents/Resources/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -36,8 +36,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <dict>
   <key>CFBundleName</key><string>KeyVault</string>
   <key>CFBundleDisplayName</key><string>KeyVault</string>
-  <key>CFBundleExecutable</key><string>LokaliteApp</string>
-  <key>CFBundleIdentifier</key><string>com.lokalite.app</string>
+  <key>CFBundleExecutable</key><string>KeyVaultApp</string>
+  <key>CFBundleIdentifier</key><string>com.keyvault.app</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleVersion</key><string>${SHORT_VERSION}</string>
   <key>CFBundleShortVersionString</key><string>${SHORT_VERSION}</string>

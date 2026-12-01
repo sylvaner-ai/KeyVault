@@ -10,8 +10,8 @@ Application de barre des menus (SwiftUI). Usage personnel, jamais publiée.
 KeyVault est un fork de [Lokalite](https://github.com/RubenGlez/lokalite) (licence MIT, © Ruben González Alonso),
 réduit à l'essentiel : plus de CLI, de serveur MCP ni d'accès pour agents IA.
 
-> **Nom interne.** L'application s'appelle KeyVault. Le coffre garde son emplacement
-> (`~/Library/Application Support/Lokalite`) et son identifiant de trousseau, pour ne rien casser.
+> **Coffre.** Le coffre est stocké dans `~/Library/Application Support/KeyVault`,
+> sa clé dans le trousseau (`com.keyvault.vault`). Les anciens coffres « Lokalite » ne sont pas repris.
 
 ## Installation
 
@@ -30,7 +30,7 @@ Construire l'application (`.app`, avec la traduction française) :
 scripts/build-app.sh
 ```
 
-L'application est créée dans `.build/LokaliteApp.app`.
+L'application est créée dans `.build/KeyVaultApp.app`.
 
 Lancer les tests :
 
@@ -77,7 +77,7 @@ Le fichier se réimporte à l'identique. L'écriture est **atomique** : en cas d
 ## Sauvegardes automatiques
 
 Avant toute modification destructrice (suppression, modification d'une valeur, déplacement, écrasement à l'import),
-KeyVault enregistre un instantané chiffré dans `~/Library/Application Support/Lokalite/Backups`.
+KeyVault enregistre un instantané chiffré dans `~/Library/Application Support/KeyVault/Backups`.
 
 - Chiffré avec la clé du coffre de **ce Mac** ; il ne quitte jamais le Mac et n'est pas lisible ailleurs.
 - 10 versions conservées par défaut (de 1 à 50). Aucun instantané si rien n'a changé.
