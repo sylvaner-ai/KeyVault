@@ -4,12 +4,12 @@
 - cluster-only mode — file stats not available
 
 ## Summary
-- 1797 nodes · 4700 edges · 88 communities (63 shown, 25 thin omitted)
-- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 772 edges (avg confidence: 0.85)
+- 2056 nodes · 5503 edges · 120 communities (76 shown, 44 thin omitted)
+- Extraction: 83% EXTRACTED · 17% INFERRED · 0% AMBIGUOUS · INFERRED: 910 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `85660116`
+- Built from commit: `35dadde2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -101,115 +101,142 @@
 - Community 84
 - Community 85
 - Community 86
+- Community 87
+- Community 88
+- Community 89
+- Community 90
+- Community 91
+- Community 92
+- Community 93
+- Community 94
+- Community 95
+- Community 96
+- Community 97
+- Community 98
+- Community 99
+- Community 100
+- Community 101
+- Community 102
+- Community 103
+- Community 104
+- Community 105
+- Community 106
+- Community 107
+- Community 108
+- Community 109
+- Community 110
+- Community 111
+- Community 112
+- Community 113
+- Community 114
+- Community 116
+- Community 117
+- Community 118
 
 ## God Nodes (most connected - your core abstractions)
-1. `Vault` - 91 edges
-2. `VaultViewModel` - 73 edges
-3. `Secret` - 69 edges
-4. `VaultError` - 61 edges
-5. `Project` - 61 edges
-6. `VaultStore` - 56 edges
-7. `LokaliteCore` - 55 edges
+1. `Vault` - 111 edges
+2. `VaultViewModel` - 88 edges
+3. `Secret` - 71 edges
+4. `VaultError` - 64 edges
+5. `Project` - 62 edges
+6. `LokaliteCore` - 62 edges
+7. `VaultStore` - 59 edges
 8. `VaultRequest` - 51 edges
 9. `SecretCategory` - 44 edges
 10. `CallerContext` - 41 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `SpyVaultService` --inherits--> `VaultService`  [EXTRACTED]
-  Tests/LokaliteCoreTests/CallerIndependentApprovalTests.swift → Sources/LokaliteCore/VaultService.swift
-- `LockGatedVaultService` --inherits--> `VaultService`  [EXTRACTED]
-  Tests/LokaliteCoreTests/DaemonUnlockTests.swift → Sources/LokaliteCore/VaultService.swift
+- `VaultArchiveTests` --calls--> `ExportKDFParameters`  [INFERRED]
+  Tests/LokaliteCoreTests/VaultArchiveTests.swift → Sources/LokaliteCore/Crypto/VaultCrypto.swift
+- `SpyVaultService` --references--> `Vault`  [EXTRACTED]
+  Tests/LokaliteCoreTests/CallerIndependentApprovalTests.swift → Sources/LokaliteCore/Vault.swift
+- `LockGatedVaultService` --references--> `Vault`  [EXTRACTED]
+  Tests/LokaliteCoreTests/DaemonUnlockTests.swift → Sources/LokaliteCore/Vault.swift
 - `StubVaultService` --inherits--> `VaultService`  [EXTRACTED]
   Tests/LokaliteCoreTests/MCPToolsTests.swift → Sources/LokaliteCore/VaultService.swift
-- `.paneBackBar` --calls--> `LinkButtonStyle`  [INFERRED]
-  Sources/LokaliteApp/Views/SettingsView.swift → Sources/LokaliteApp/Views/Interaction.swift
 - `.compactBody` --calls--> `RowButtonStyle`  [INFERRED]
   Sources/LokaliteApp/Views/SettingsDashboardViews.swift → Sources/LokaliteApp/Views/Interaction.swift
 
 ## Import Cycles
 - None detected.
 
-## Communities (88 total, 25 thin omitted)
+## Communities (120 total, 44 thin omitted)
 
 ### Community 0 - "Community 0"
-Cohesion: 0.06
-Nodes (18): AgentApprovalCoordinator, SecretInfo, SynchronizedVaultService, VaultService, ApprovalGrantCache, ApprovalRequest, EnvPair, VaultEnvelope (+10 more)
+Cohesion: 0.11
+Nodes (4): ArchiveExportSummary, Vault, .isLocked, .key
 
 ### Community 1 - "Community 1"
-Cohesion: 0.07
-Nodes (18): RemoteVaultError, daemon, .errorDescription, unexpectedResponse, RemoteVaultService, makeUnixSockaddr(), SocketIO, VaultSocketClient (+10 more)
+Cohesion: 0.06
+Nodes (22): CategoryIconTile, .body, .color, .systemImage, AddSecretView, .body, .detectedCategory, .isValid (+14 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.05
-Nodes (13): argon2, ExportKDFParameters, VaultCrypto, KeychainStore, Data, ProjectModelTests, VaultConfigurationTests, VaultCryptoTests (+5 more)
+Cohesion: 0.07
+Nodes (21): EnvCommand, Add, Delete, List, Use, GetCommand, InitCommand, ProjectCommand (+13 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.06
-Nodes (19): ReferencePolicyError, .errorDescription, MCPSecretHandoff, HandoffError, .errorDescription, writeFailed, .root, SecretReference (+11 more)
-
-### Community 4 - "Community 4"
-Cohesion: 0.10
-Nodes (15): VaultViewModel, .activeEnvironmentName, .appearanceMode, .clipboardClearSeconds, .colorScheme, .hotkeyShortcutID, .recentSecretNames, .sessionTimeoutSeconds (+7 more)
+Cohesion: 0.15
+Nodes (4): Secret, SynchronizedVaultService, VaultService, VaultRequestDispatcher
 
 ### Community 5 - "Community 5"
 Cohesion: 0.05
-Nodes (12): Carbon.HIToolbox, AppPreferences, .appearanceMode, .clipboardClearSeconds, .hotkeyShortcutID, .recentSecretNames, .sessionTimeoutSeconds, GlobalHotkeyManager (+4 more)
+Nodes (39): CodingKeys, accessedAt, agent, environmentName, id, peerTeam, projectName, secretName (+31 more)
 
 ### Community 6 - "Community 6"
-Cohesion: 0.09
-Nodes (30): CLIToolPanel, .body, CopyableCommandLine, .body, DashboardSearchField, .focus, DashboardSecretHeader, .body (+22 more)
+Cohesion: 0.11
+Nodes (10): AppKit, LocalAuthentication, lokalite, LokaliteCore, Notification.Name, Notification.Name, LokaliteLinks, SwiftUI (+2 more)
 
 ### Community 7 - "Community 7"
-Cohesion: 0.12
-Nodes (4): Vault, .isLocked, .key, .store
+Cohesion: 0.06
+Nodes (26): AgentAccessCommand, State, allow, approve, block, .policy, strict, .detailBadge (+18 more)
 
 ### Community 8 - "Community 8"
-Cohesion: 0.07
-Nodes (20): LokaliteApp, .body, MenuBarIcon, .body, PopoverSecretRow, .secondaryText, VaultPopover, .body (+12 more)
+Cohesion: 0.12
+Nodes (11): RunCommand, approvalTierSkipNotice(), CLIReveal, CLIWrite, enforceAgentRevealPolicy(), ensureNotAgentExfil(), importSummaryLine(), printApprovalTierSkipNotice() (+3 more)
 
 ### Community 9 - "Community 9"
-Cohesion: 0.07
-Nodes (23): ActivityRow, .actionColor, .actionLabel, .body, .relativeTime, .sourceColor, .sourceIcon, .sourceLabel (+15 more)
+Cohesion: 0.08
+Nodes (26): CLIToolPanel, .body, CopyableCommandLine, .body, DashboardProjectRow, .body, .compactBody, .fullBody (+18 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.13
-Nodes (21): ChipButtonStyle, IconButtonStyle, InteractiveBody, .body, LinkButtonStyle, PressFeedbackStyle, RowButtonStyle, SelectionGlowBar (+13 more)
+Cohesion: 0.15
+Nodes (5): CallerContext, .effectiveAgent, .isAgent, AgentAccessPolicyTests, ClientAgentContextTests
 
 ### Community 11 - "Community 11"
-Cohesion: 0.08
-Nodes (15): CategoryIconTile, .body, .color, .systemImage, SecretCategory, apiKey, certificate, database (+7 more)
+Cohesion: 0.09
+Nodes (16): .environmentColors, ColorSwatches, .body, EnvironmentAppearanceView, .trimmedName, EnvironmentChip, .color, SecretsTab (+8 more)
 
 ### Community 12 - "Community 12"
-Cohesion: 0.07
-Nodes (23): SoftwareUpdater, .isAvailable, .detailBadge, .editorCases, .editorHelp, .editorLabel, AppSettingsView, .appVersion (+15 more)
+Cohesion: 0.11
+Nodes (20): DashboardSecretHeader, .body, DashboardSecretRow, .body, DashboardSecretsTable, .body, InfoLine, .body (+12 more)
 
 ### Community 13 - "Community 13"
-Cohesion: 0.09
-Nodes (19): MCPToolPanel, .body, SidebarToolsSection, .body, ThemedDropdown, .body, .selectedLabel, BorderedActionButton (+11 more)
+Cohesion: 0.11
+Nodes (9): main(), _parse_window(), _resolve_run(), _strip_internal(), analyze(), _pick_schema(), analyze(), _first_int() (+1 more)
 
 ### Community 14 - "Community 14"
-Cohesion: 0.11
-Nodes (10): AppKit, CryptoKit, LocalAuthentication, lokalite, LokaliteCore, Notification.Name, NSView, Notification.Name (+2 more)
+Cohesion: 0.19
+Nodes (8): ActivityLogRecord, ConfigRecord, EnvironmentRecord, ProjectRecord, SecretRecord, SecretValueRecord, VaultStoreDeletionTests, .timestamp
 
 ### Community 15 - "Community 15"
-Cohesion: 0.12
-Nodes (14): EnvCommand, Add, Delete, List, Use, InitCommand, ProjectCommand, Add (+6 more)
+Cohesion: 0.18
+Nodes (6): LokaliteMCPTools, .definitions, MCPToolCallResult, invalidArguments, success, unknownTool
 
 ### Community 16 - "Community 16"
-Cohesion: 0.10
-Nodes (21): ImportEnvRequest, Mode, createProject, existingProject, ImportEnvView, .body, .canImport, .isCreate (+13 more)
+Cohesion: 0.15
+Nodes (4): .sessionTimeoutSeconds, .body, .body, environments
 
 ### Community 17 - "Community 17"
-Cohesion: 0.16
-Nodes (11): approvalTierSkipNotice(), bulkRevealSecrets(), CLIReveal, CLIWrite, enforceAgentRevealPolicy(), ensureNotAgentExfil(), LokaliteCLI, printApprovalTierSkipNotice() (+3 more)
+Cohesion: 0.15
+Nodes (15): ChipButtonStyle, IconButtonStyle, InteractiveBody, .body, LinkButtonStyle, PressFeedbackStyle, RowButtonStyle, SelectionGlowBar (+7 more)
 
 ### Community 18 - "Community 18"
-Cohesion: 0.21
-Nodes (3): LokaliteMCPTools, .definitions, AgentAccessPolicyTests
+Cohesion: 0.10
+Nodes (16): PopoverSecretRow, .secondaryText, VaultPopover, .body, .content, .copyHintBar, .emptyView, .filtered (+8 more)
 
 ### Community 19 - "Community 19"
-Cohesion: 0.15
-Nodes (12): list_logs(), list_signposts(), _point_event(), _read_event_schema(), _read_interval_schema(), _str_of(), analyze(), _pick_schema() (+4 more)
+Cohesion: 0.10
+Nodes (10): PeerCodeSignature, .isVerified, Status, mismatch, unavailable, unsigned, verified, .verifiedTeamID (+2 more)
 
 ### Community 20 - "Community 20"
 Cohesion: 0.07
@@ -217,191 +244,247 @@ Nodes (27): GH_TOKEN, HOMEBREW_PR_TOKEN, MACOS_CERT_P12_BASE64, MACOS_CERT_PASSW
 
 ### Community 21 - "Community 21"
 Cohesion: 0.13
-Nodes (3): MCPCommand, MCPServer, VaultDaemonLauncher
+Nodes (16): ImportEnvRequest, Mode, createProject, existingProject, ImportEnvView, .body, .canImport, .isCreate (+8 more)
 
 ### Community 22 - "Community 22"
-Cohesion: 0.09
-Nodes (17): AddSecretView, .body, .detectedCategory, .isValid, DevBadge, .body, CategoryPill, .body (+9 more)
+Cohesion: 0.07
+Nodes (23): .store, VaultError, databaseError, decryptionFailed, encryptionFailed, environmentAlreadyExists, environmentContainsSecrets, environmentNotFound (+15 more)
 
 ### Community 23 - "Community 23"
-Cohesion: 0.11
-Nodes (14): .environmentColors, LokaliteLogo, .body, .body, .body, MainProjectIcon, .body, .projectIcon (+6 more)
+Cohesion: 0.18
+Nodes (10): list_logs(), list_signposts(), _point_event(), _read_event_schema(), _read_interval_schema(), _str_of(), extract_process(), extract_thread() (+2 more)
 
 ### Community 24 - "Community 24"
-Cohesion: 0.08
-Nodes (21): VaultError, databaseError, decryptionFailed, encryptionFailed, environmentAlreadyExists, environmentContainsSecrets, environmentNotFound, .errorDescription (+13 more)
+Cohesion: 0.11
+Nodes (6): Darwin, Foundation, GRDB, ImportCommand, ShellCommand, ClipboardController
 
 ### Community 25 - "Community 25"
-Cohesion: 0.16
-Nodes (4): CallerContext, .effectiveAgent, .isAgent, ClientAgentContextTests
+Cohesion: 0.14
+Nodes (10): makeUnixSockaddr(), VaultSocketClient, VaultSocketError, .errorDescription, noResponse, notRunning, pathTooLong, systemError (+2 more)
 
 ### Community 26 - "Community 26"
+Cohesion: 0.23
+Nodes (4): bulkRevealSecrets(), SecretWorkspace, SecretWorkspaceContext, .displayEnvironmentName
+
+### Community 28 - "Community 28"
 Cohesion: 0.12
 Nodes (15): VaultRequest, add, delete, get, importEnv, list, listEnvironments, listInfo (+7 more)
 
-### Community 27 - "Community 27"
-Cohesion: 0.14
-Nodes (7): main(), _parse_window(), _resolve_run(), _strip_internal(), analyze(), _first_int(), _first_str()
-
 ### Community 29 - "Community 29"
-Cohesion: 0.09
-Nodes (7): ArgumentParser, AddCommand, DeleteCommand, ImportCommand, ListCommand, SetCommand, ShellCommand
+Cohesion: 0.21
+Nodes (4): argon2, ExportKDFParameters, VaultCrypto, VaultCryptoTests
 
 ### Community 30 - "Community 30"
+Cohesion: 0.09
+Nodes (7): ArgumentParser, AddCommand, DeleteCommand, ExportCommand, ListCommand, ReferencePolicyError, .errorDescription
+
+### Community 31 - "Community 31"
+Cohesion: 0.11
+Nodes (12): LokaliteLogo, .body, MainProjectIcon, .body, .projectIcon, Theme, .body, .dangerZone (+4 more)
+
+### Community 32 - "Community 32"
 Cohesion: 0.18
 Nodes (12): angle_grid(), blank(), composite(), dist_grid(), export_icns(), groove(), make_background(), make_icon() (+4 more)
 
-### Community 31 - "Community 31"
-Cohesion: 0.25
-Nodes (4): ActivityLogEntry, SecretWorkspace, SecretWorkspaceContext, .displayEnvironmentName
-
-### Community 32 - "Community 32"
-Cohesion: 0.10
-Nodes (20): CodingKeys, color, createdAt, id, name, projectId, CodingKeys, activeEnvironment (+12 more)
-
 ### Community 33 - "Community 33"
-Cohesion: 0.16
-Nodes (5): Foundation, GRDB, Security, VaultStore, Notification.Name
+Cohesion: 0.17
+Nodes (4): AgentApprovalCoordinator, ApprovalGrantCache, ApprovalRequest, EnvPair
 
 ### Community 34 - "Community 34"
-Cohesion: 0.14
-Nodes (10): analyze(), _pick_schema(), _bytes_to_file(), _clean_process_name(), Column, extract_backtrace(), fmt_attr(), _parse_columns() (+2 more)
+Cohesion: 0.15
+Nodes (13): ImportItemKey, ImportPlan, .conflictCount, .conflictKeys, .conflicts, .newCount, .unchangedCount, ImportPlanItem (+5 more)
 
 ### Community 35 - "Community 35"
+Cohesion: 0.10
+Nodes (14): DashboardSearchField, .body, .focus, ThemedDropdown, .body, .selectedLabel, BorderedActionButton, .body (+6 more)
+
+### Community 36 - "Community 36"
 Cohesion: 0.20
 Nodes (9): _build_xctrace_cmd(), _default_trace_name(), _describe_target(), _forward_sigint(), main(), _print_devices(), _print_templates(), _shell_quote() (+1 more)
 
-### Community 36 - "Community 36"
-Cohesion: 0.12
-Nodes (13): .secretsContent, ActivityFilter, .isEmpty, AccessSource, app, cli, mcp, Action (+5 more)
-
-### Community 37 - "Community 37"
-Cohesion: 0.15
-Nodes (9): URL, .abbreviatingWithTildeInPath, MCPClient, claude, claudeDesktop, cursor, .displayName, windsurf (+1 more)
-
-### Community 39 - "Community 39"
-Cohesion: 0.11
-Nodes (18): GRAPHIFY_FORCE, jobs, update-graph, name, on, push, permissions, contents (+10 more)
-
-### Community 40 - "Community 40"
-Cohesion: 0.18
-Nodes (11): SettingsView, .dashboard, .filteredProjects, .mainDashboard, MainPane, activity, secrets, settings (+3 more)
+### Community 38 - "Community 38"
+Cohesion: 0.16
+Nodes (14): .secretsContent, ActivityFilter, .isEmpty, ActivityLogEntry, AccessSource, app, cli, mcp (+6 more)
 
 ### Community 41 - "Community 41"
 Cohesion: 0.18
-Nodes (7): export_schema(), _find_text(), _run_export(), RunInfo, toc(), TraceInfo, version()
+Nodes (3): SnapshotInfo, .id, SnapshotStoreTests
 
 ### Community 42 - "Community 42"
-Cohesion: 0.22
-Nodes (3): Darwin, AgentDetection, AgentDetectionTests
+Cohesion: 0.11
+Nodes (18): GRAPHIFY_FORCE, jobs, update-graph, name, on, push, permissions, contents (+10 more)
 
 ### Community 43 - "Community 43"
-Cohesion: 0.12
-Nodes (3): ClipboardController, SessionPolicy, .footer
+Cohesion: 0.16
+Nodes (4): AtomicFileWriter, AtomicWriteError, .errorDescription, AtomicFileWriterTests
 
 ### Community 44 - "Community 44"
-Cohesion: 0.29
-Nodes (3): SecretValueRecord, VaultStoreDeletionTests, .timestamp
+Cohesion: 0.16
+Nodes (9): URL, .abbreviatingWithTildeInPath, MCPClient, claude, claudeDesktop, cursor, .displayName, windsurf (+1 more)
+
+### Community 45 - "Community 45"
+Cohesion: 0.22
+Nodes (9): DevBadge, .body, View, SettingsView, .dashboard, .filteredProjects, .mainDashboard, .onboardingView (+1 more)
+
+### Community 46 - "Community 46"
+Cohesion: 0.18
+Nodes (9): _bytes_to_file(), _clean_process_name(), Column, extract_backtrace(), first_present(), fmt_attr(), _parse_columns(), _row_dict() (+1 more)
 
 ### Community 47 - "Community 47"
-Cohesion: 0.25
-Nodes (4): ActivityLogRecord, ConfigRecord, ProjectRecord, SecretRecord
+Cohesion: 0.16
+Nodes (8): VaultViewModel, .activeEnvironmentName, .appearanceMode, .clipboardClearSeconds, .colorScheme, .hotkeyShortcutID, .recentSecretNames, .body
 
-### Community 49 - "Community 49"
-Cohesion: 0.14
-Nodes (13): runs-on, steps, jobs, build-and-test, name, on, pull_request, push (+5 more)
+### Community 48 - "Community 48"
+Cohesion: 0.28
+Nodes (9): ArchiveEnvironment, ArchiveImportSummary, ArchiveProject, ArchiveSecret, ArchiveValue, VaultArchivePayload, .environmentCount, .projectCount (+1 more)
 
-### Community 51 - "Community 51"
-Cohesion: 0.20
-Nodes (6): CopyFormat, dotenvLine, exportLine, value, EnvFileFormat, EnvFileFormatTests
+### Community 50 - "Community 50"
+Cohesion: 0.19
+Nodes (6): ProjectAppearanceView, .body, .isCreating, .body, Project, projects
 
 ### Community 52 - "Community 52"
-Cohesion: 0.26
-Nodes (5): analyze(), fanin_for(), _fmt(), first_present(), in_window()
+Cohesion: 0.18
+Nodes (7): export_schema(), _find_text(), _run_export(), RunInfo, toc(), TraceInfo, version()
 
-### Community 53 - "Community 53"
-Cohesion: 0.23
-Nodes (5): build(), _build_time_profile_index(), _correlate_event(), _swiftui_overlaps(), _time_profile_hot_symbols()
-
-### Community 54 - "Community 54"
-Cohesion: 0.42
-Nodes (10): render(), _render_causes(), _render_correlations(), _render_hangs(), _render_hitches(), _render_swiftui(), _render_time_profiler(), _short_thread() (+2 more)
-
-### Community 56 - "Community 56"
-Cohesion: 0.26
-Nodes (4): PeerCodeSignature, .isVerified, .verifiedTeamID, PeerCodeSignatureTests
-
-### Community 58 - "Community 58"
-Cohesion: 0.25
-Nodes (6): analyze(), _bool_text(), _first_int(), _pick_schema(), event_overlaps_window(), str_text()
+### Community 57 - "Community 57"
+Cohesion: 0.14
+Nodes (6): LokaliteApp, .body, NSView, MenuBarIcon, .body, Sparkle
 
 ### Community 59 - "Community 59"
 Cohesion: 0.20
-Nodes (7): AgentAccessCommand, State, allow, approve, block, .policy, strict
+Nodes (5): RestoreView, .body, .errorText, .openView, .overwriteKeys
 
 ### Community 61 - "Community 61"
+Cohesion: 0.14
+Nodes (13): runs-on, steps, jobs, build-and-test, name, on, pull_request, push (+5 more)
+
+### Community 62 - "Community 62"
+Cohesion: 0.19
+Nodes (8): ExportReport, ExportView, .archiveSection, .body, .canExport, .envSection, .formView, .passphraseProblem
+
+### Community 65 - "Community 65"
+Cohesion: 0.19
+Nodes (4): CryptoKit, SnapshotPolicy, SnapshotStore, .stampFormatter
+
+### Community 66 - "Community 66"
+Cohesion: 0.15
+Nodes (12): ActivityRow, .actionColor, .actionLabel, .body, .relativeTime, .sourceColor, .sourceIcon, .sourceLabel (+4 more)
+
+### Community 68 - "Community 68"
+Cohesion: 0.42
+Nodes (10): render(), _render_causes(), _render_correlations(), _render_hangs(), _render_hitches(), _render_swiftui(), _render_time_profiler(), _short_thread() (+2 more)
+
+### Community 69 - "Community 69"
+Cohesion: 0.18
+Nodes (10): HandoffError, .errorDescription, writeFailed, ParseError, emptySegment, .errorDescription, notAReference, tooManySegments (+2 more)
+
+### Community 70 - "Community 70"
+Cohesion: 0.24
+Nodes (3): MCPSecretHandoff, .root, MCPSecretHandoffTests
+
+### Community 71 - "Community 71"
+Cohesion: 0.17
+Nodes (11): PresentedSheet, addSecret, appSettings, editSecret, environmentAppearance, export, .id, importEnv (+3 more)
+
+### Community 73 - "Community 73"
+Cohesion: 0.15
+Nodes (9): VaultResponse, failure, importSummary, ok, project, secret, secretInfos, secrets (+1 more)
+
+### Community 74 - "Community 74"
+Cohesion: 0.26
+Nodes (3): ProjectModelTests, VaultConfigurationTests, VaultImportCompositeTests
+
+### Community 76 - "Community 76"
+Cohesion: 0.25
+Nodes (5): build(), _build_time_profile_index(), _correlate_event(), _swiftui_overlaps(), _time_profile_hot_symbols()
+
+### Community 77 - "Community 77"
+Cohesion: 0.20
+Nodes (9): Kind, archive, envFile, .id, DuplicateStrategy, choose, .id, ignore (+1 more)
+
+### Community 79 - "Community 79"
+Cohesion: 0.20
+Nodes (3): Security, ImportSummary, Notification.Name
+
+### Community 80 - "Community 80"
 Cohesion: 0.31
 Nodes (4): InstallCommand, InstallError, .errorDescription, permissionDenied
 
-### Community 62 - "Community 62"
-Cohesion: 0.25
-Nodes (4): MCPToolCallResult, invalidArguments, success, unknownTool
-
-### Community 63 - "Community 63"
+### Community 81 - "Community 81"
 Cohesion: 0.20
-Nodes (10): CodingKeys, agentAccess, category, createdAt, description, icon, id, name (+2 more)
+Nodes (6): AppPreferences, .appearanceMode, .clipboardClearSeconds, .hotkeyShortcutID, .recentSecretNames, .sessionTimeoutSeconds
 
-### Community 64 - "Community 64"
+### Community 82 - "Community 82"
+Cohesion: 0.27
+Nodes (5): analyze(), _bool_text(), _first_int(), _pick_schema(), event_overlaps_window()
+
+### Community 83 - "Community 83"
+Cohesion: 0.38
+Nodes (3): ProjectSettingsTab, .body, .settingsSection
+
+### Community 84 - "Community 84"
 Cohesion: 0.22
 Nodes (8): docs, lifetime, path, primary, sensitive, visibility, recipients_file, version
 
-### Community 66 - "Community 66"
+### Community 85 - "Community 85"
 Cohesion: 0.22
-Nodes (9): CodingKeys, accessedAt, agent, environmentName, id, peerTeam, projectName, secretName (+1 more)
+Nodes (4): CopyFormat, dotenvLine, exportLine, value
 
-### Community 69 - "Community 69"
-Cohesion: 0.29
-Nodes (5): Status, mismatch, unavailable, unsigned, verified
+### Community 86 - "Community 86"
+Cohesion: 0.22
+Nodes (9): ArchiveError, corrupted, emptyPassphrase, .errorDescription, notAnArchive, snapshotUnreadable, unsafeParameters, unsupportedSchema (+1 more)
 
-### Community 70 - "Community 70"
+### Community 88 - "Community 88"
+Cohesion: 0.36
+Nodes (4): analyze(), fanin_for(), _fmt(), in_window()
+
+### Community 94 - "Community 94"
 Cohesion: 0.33
 Nodes (4): ServiceManagement, LoginItemController, .isEnabled, .launchAtLogin
 
-### Community 73 - "Community 73"
+### Community 98 - "Community 98"
 Cohesion: 0.33
-Nodes (6): DashboardProjectRow, .body, .compactBody, .fullBody, .projectIcon, shortPath()
+Nodes (3): analyze(), _pick_schema(), top_symbol()
 
-### Community 78 - "Community 78"
+### Community 106 - "Community 106"
+Cohesion: 0.40
+Nodes (5): Kind, destructive, ghost, primary, secondary
+
+### Community 107 - "Community 107"
+Cohesion: 0.40
+Nodes (4): RemoteVaultError, daemon, .errorDescription, unexpectedResponse
+
+### Community 108 - "Community 108"
 Cohesion: 0.40
 Nodes (4): VaultConfiguration, .applicationSupportDirectory, .daemonSocketURL, .vaultFileURL
 
-### Community 81 - "Community 81"
+### Community 111 - "Community 111"
 Cohesion: 0.50
 Nodes (4): Tone, brand, danger, muted
 
-### Community 83 - "Community 83"
-Cohesion: 0.67
-Nodes (3): Trailing, external, inApp
+### Community 112 - "Community 112"
+Cohesion: 0.50
+Nodes (4): MainPane, activity, secrets, settings
 
 ## Knowledge Gaps
-- **240 isolated node(s):** `failure`, `importSummary`, `ok`, `project`, `secret` (+235 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 468 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **25 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **275 isolated node(s):** `.isLocked`, `.key`, `.color`, `.systemImage`, `.isValid` (+270 more)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 529 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **44 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Secret` connect `Community 28` to `Community 0`, `Community 1`, `Community 2`, `Community 4`, `Community 5`, `Community 6`, `Community 7`, `Community 8`, `Community 9`, `Community 11`, `Community 12`, `Community 13`, `Community 16`, `Community 17`, `Community 31`, `Community 33`, `Community 38`, `Community 40`, `Community 43`, `Community 45`, `Community 47`, `Community 55`?**
-  _High betweenness centrality (0.083) - this node is a cross-community bridge._
-- **Are the 16 inferred relationships involving `VaultViewModel` (e.g. with `AppDelegate` and `AppPreferences`) actually correct?**
-  _`VaultViewModel` has 16 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `failure`, `importSummary`, `ok` to the rest of the system?**
-  _240 weakly-connected nodes found - possible missing edges._
+- **Why does `VaultViewModel` connect `Community 47` to `Community 3`, `Community 6`, `Community 11`, `Community 16`, `Community 18`, `Community 24`, `Community 26`, `Community 34`, `Community 35`, `Community 38`, `Community 41`, `Community 45`, `Community 49`, `Community 50`, `Community 62`, `Community 65`, `Community 81`, `Community 85`, `Community 93`, `Community 94`?**
+  _High betweenness centrality (0.084) - this node is a cross-community bridge._
+- **Are the 18 inferred relationships involving `VaultViewModel` (e.g. with `AppDelegate` and `AppPreferences`) actually correct?**
+  _`VaultViewModel` has 18 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `.isLocked`, `.key`, `.color` to the rest of the system?**
+  _275 weakly-connected nodes found - possible missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.061175666438824335 - nodes in this community are weakly interconnected._
-- **Why does `Project` connect `Community 50` to `Community 0`, `Community 1`, `Community 2`, `Community 4`, `Community 5`, `Community 6`, `Community 7`, `Community 11`, `Community 13`, `Community 16`, `Community 22`, `Community 23`, `Community 28`, `Community 31`, `Community 38`, `Community 40`, `Community 45`, `Community 47`, `Community 55`, `Community 57`, `Community 73`?**
-  _High betweenness centrality (0.079) - this node is a cross-community bridge._
-- **Are the 3 inferred relationships involving `Secret` (e.g. with `.copyEnvFile()` and `.exportExcludingApprovalTier()`) actually correct?**
-  _`Secret` has 3 INFERRED edges - model-reasoned connections that need verification._
+  _Cohesion score 0.11090225563909774 - nodes in this community are weakly interconnected._
+- **Why does `Vault` connect `Community 0` to `Community 2`, `Community 3`, `Community 4`, `Community 10`, `Community 19`, `Community 22`, `Community 24`, `Community 27`, `Community 28`, `Community 29`, `Community 34`, `Community 39`, `Community 41`, `Community 47`, `Community 51`, `Community 53`, `Community 54`, `Community 58`, `Community 60`, `Community 64`, `Community 65`, `Community 67`, `Community 74`, `Community 75`, `Community 79`, `Community 87`, `Community 100`, `Community 101`?**
+  _High betweenness centrality (0.081) - this node is a cross-community bridge._
+- **Are the 4 inferred relationships involving `Secret` (e.g. with `.copyEnvFile()` and `.exportEnvFile()`) actually correct?**
+  _`Secret` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.06558558558558558 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05568627450980392 - nodes in this community are weakly interconnected._
