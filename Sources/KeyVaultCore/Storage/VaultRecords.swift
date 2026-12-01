@@ -50,14 +50,13 @@ struct SecretRecord: Codable, FetchableRecord, PersistableRecord {
     var name: String
     var description: String?
     var icon: String?
-    var category: String
     var createdAt: String
     var updatedAt: String
 
     enum CodingKeys: String, CodingKey {
         case id
         case projectId = "project_id"
-        case name, description, icon, category
+        case name, description, icon
         case createdAt = "created_at"
         case updatedAt = "updated_at"
     }

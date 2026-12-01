@@ -38,7 +38,6 @@ extension VaultStore {
                 t.column("name", .text).notNull()
                 t.column("description", .text)
                 t.column("icon", .text)
-                t.column("category", .text).notNull().defaults(to: SecretCategory.secret.rawValue)
                 t.column("created_at", .text).notNull()
                 t.column("updated_at", .text).notNull()
                 t.uniqueKey(["project_id", "name"])
@@ -90,18 +89,25 @@ extension VaultStore {
             for project in projects {
                 let defaultEnvironment: EnvironmentRecord
                 if let existing = try EnvironmentRecord
-                    .filter(Column("project_id") == project.id && Column("name") == "Default")
+                    .filter(Column("project_id") == project.id && Column("name") == StandardEnvironment.prod)
                     .fetchOne(db) {
                     defaultEnvironment = existing
                 } else {
                     defaultEnvironment = EnvironmentRecord(
                         id: UUID().uuidString,
                         projectId: project.id,
-                        name: "Default",
+                        name: StandardEnvironment.prod,
                         color: nil,
                         createdAt: now
                     )
                     try defaultEnvironment.insert(db)
+                }
+
+                if try EnvironmentRecord
+                    .filter(Column("project_id") == project.id && Column("name") == StandardEnvironment.dev)
+                    .fetchCount(db) == 0 {
+                    try EnvironmentRecord(id: UUID().uuidString, projectId: project.id,
+                                          name: StandardEnvironment.dev, color: nil, createdAt: now).insert(db)
                 }
 
                 try db.execute(sql: """

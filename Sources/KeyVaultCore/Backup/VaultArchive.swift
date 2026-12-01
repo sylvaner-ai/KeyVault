@@ -18,15 +18,13 @@ public struct ArchiveSecret: Codable, Equatable {
     public var name: String
     public var description: String?
     public var icon: String?
-    public var category: String
     public var values: [ArchiveValue]
 
     public init(name: String, description: String? = nil, icon: String? = nil,
-                category: String, values: [ArchiveValue]) {
+                values: [ArchiveValue]) {
         self.name = name
         self.description = description
         self.icon = icon
-        self.category = category
         self.values = values
     }
 }

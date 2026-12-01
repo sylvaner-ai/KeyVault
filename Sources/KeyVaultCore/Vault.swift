@@ -84,11 +84,14 @@ public final class Vault {
     public func addProject(name: String, path: String? = nil, icon: String? = nil) throws -> Project {
         let now = iso8601()
         let record = ProjectRecord(id: UUID().uuidString, name: name, path: path,
-                                   activeEnvironment: "Default", icon: icon,
+                                   activeEnvironment: StandardEnvironment.prod, icon: icon,
                                    createdAt: now, updatedAt: now)
         try store.insertProject(record)
-        _ = try addEnvironment(name: "Default", projectId: record.id, color: nil)
-        return Project(id: record.id, name: name, path: path, activeEnvironment: "Default", icon: icon)
+        for environment in StandardEnvironment.all {
+            _ = try addEnvironment(name: environment, projectId: record.id, color: nil)
+        }
+        return Project(id: record.id, name: name, path: path,
+                       activeEnvironment: StandardEnvironment.prod, icon: icon)
     }
 
     public func listProjects() throws -> [Project] {
@@ -240,7 +243,6 @@ public final class Vault {
         value: String,
         description: String? = nil,
         icon: String? = nil,
-        category: SecretCategory? = nil,
         projectId: String,
         environmentName: String? = nil
     ) throws -> Secret {
@@ -248,7 +250,6 @@ public final class Vault {
         let key = try requireKey()
         let encrypted = try VaultCrypto.encrypt(value, using: key)
         let now = iso8601()
-        let category = category ?? SecretCategory.infer(name: name, value: value, description: description)
         let environmentId = try resolveEnvironmentId(name: environmentName, projectId: projectId)
 
         let secretRecord: SecretRecord
@@ -260,7 +261,6 @@ public final class Vault {
         } else {
             let record = SecretRecord(id: UUID().uuidString, projectId: projectId,
                                       name: name, description: description, icon: icon,
-                                      category: category.rawValue,
                                       createdAt: now, updatedAt: now)
             try store.insertSecret(record)
             secretRecord = record
@@ -271,9 +271,8 @@ public final class Vault {
                                             updatedAt: now)
         try store.upsertSecretValue(valueRecord)
 
-        // Return the persisted row's metadata, not the freshly-inferred category:
-        // on the add-in-new-environment path the existing record is reused as-is,
-        // so its stored category/description/icon are authoritative (L2).
+        // Return the persisted row's metadata: on the add-in-new-environment path the
+        // existing record is reused as-is, so its stored description/icon are authoritative (L2).
         return secretFromRecord(secretRecord, value: value)
     }
 
@@ -300,15 +299,6 @@ public final class Vault {
         try store.updateSecret(record)
     }
 
-    public func setSecretCategory(name: String, category: SecretCategory, projectId: String) throws {
-        guard var record = try store.fetchSecret(name: name, projectId: projectId) else {
-            throw VaultError.secretNotFound(name)
-        }
-        record.category = category.rawValue
-        record.updatedAt = iso8601()
-        try store.updateSecret(record)
-    }
-
     public func set(name: String, value: String, projectId: String,
                     environmentName: String? = nil) throws -> Secret {
         try snapshotBeforeChange("edit-secret")
@@ -322,9 +312,6 @@ public final class Vault {
             throw VaultError.secretNotFound(name)
         }
         let encrypted = try VaultCrypto.encrypt(value, using: key)
-        secretRecord.category = SecretCategory
-            .infer(name: secretRecord.name, value: value, description: secretRecord.description)
-            .rawValue
         secretRecord.updatedAt = iso8601()
         try store.updateSecret(secretRecord)
         let environmentId = try resolveEnvironmentId(name: environmentName, projectId: projectId)
@@ -400,7 +387,7 @@ public final class Vault {
         guard let projectRecord = try store.fetchProject(id: projectId) else {
             throw VaultError.projectNotFound(projectId)
         }
-        let resolvedName = environmentName ?? projectRecord.activeEnvironment ?? "Default"
+        let resolvedName = environmentName ?? projectRecord.activeEnvironment ?? StandardEnvironment.prod
         let environmentId = try resolveEnvironmentId(name: resolvedName, projectId: projectId)
         let items = try pairs.map { pair in
             ImportPlanItem(
@@ -453,23 +440,62 @@ public final class Vault {
     /// project ends with exactly one environment. Returns the refreshed project
     /// (its `activeEnvironment` reflects any rename), the target environment
     /// name, and the import summary.
+    /// Creates `Dev` / `Prod` when a project (an older one, say) lacks them.
+    private func ensureStandardEnvironment(_ name: String, projectId: String) throws {
+        if try environment(name: name, projectId: projectId) == nil {
+            _ = try addEnvironment(name: name, projectId: projectId)
+        }
+    }
+
+    /// Preview of importing pairs when each name picks its own environment
+    /// (`StandardEnvironment.guess`). Writes nothing, except a missing `Dev` / `Prod`.
+    public func planEnvImportAutoAssigning(
+        pairs: [(name: String, value: String)],
+        projectId: String
+    ) throws -> ImportPlan {
+        var items: [ImportPlanItem] = []
+        for group in StandardEnvironment.group(pairs) {
+            try ensureStandardEnvironment(group.environment, projectId: projectId)
+            items += try planEnvImport(pairs: group.pairs, projectId: projectId,
+                                       environmentName: group.environment).items
+        }
+        return ImportPlan(items: items)
+    }
+
+    /// Imports pairs, sending each one to the environment its name points to
+    /// (`StandardEnvironment.guess`). Only names in `overwriteNames` replace an existing value.
+    @discardableResult
+    public func importEnvAutoAssigning(
+        pairs: [(name: String, value: String)],
+        projectId: String,
+        overwriteNames: Set<String> = []
+    ) throws -> ImportSummary {
+        var added = 0, updated = 0, skipped = 0
+        for group in StandardEnvironment.group(pairs) {
+            try ensureStandardEnvironment(group.environment, projectId: projectId)
+            let summary = try importEnv(pairs: group.pairs, projectId: projectId,
+                                        environmentName: group.environment,
+                                        overwriteNames: overwriteNames)
+            added += summary.added
+            updated += summary.updated
+            skipped += summary.skipped
+        }
+        return ImportSummary(added: added, updated: updated, skipped: skipped)
+    }
+
     public func createProjectFromEnv(
         name: String,
         environmentName: String,
-        linkPath: String?,
         pairs: [(name: String, value: String)],
         overwrite: Bool = false
     ) throws -> (project: Project, environmentName: String, summary: ImportSummary) {
-        let created = try addProject(name: name, path: linkPath, icon: "folder")
+        let created = try addProject(name: name, icon: "folder")
 
-        var target = "Default"
-        if environmentName != "Default", !environmentName.isEmpty {
-            if let def = try environment(name: "Default", projectId: created.id) {
-                try renameEnvironment(id: def.id, newName: environmentName, projectId: created.id)
-            }
-            try setActiveEnvironment(name: environmentName, projectId: created.id)
-            target = environmentName
+        let target = environmentName.isEmpty ? StandardEnvironment.prod : environmentName
+        if try environment(name: target, projectId: created.id) == nil {
+            _ = try addEnvironment(name: target, projectId: created.id)
         }
+        try setActiveEnvironment(name: target, projectId: created.id)
 
         let summary = try importEnv(pairs: pairs, projectId: created.id,
                                     environmentName: target, overwrite: overwrite)
@@ -530,13 +556,12 @@ public final class Vault {
 
     public func listInfo(projectId: String) throws -> [SecretInfo] {
         try store.fetchAllSecrets(projectId: projectId).map {
-            SecretInfo(name: $0.name, description: $0.description, icon: $0.icon,
-                       category: category(from: $0))
+            SecretInfo(name: $0.name, description: $0.description, icon: $0.icon)
         }
     }
 
     /// Instant search across every project. Every word of `query` must match the
-    /// secret name, description, category, project name or an environment name.
+    /// secret name, description, project name or an environment name.
     /// Values are never read or matched, so this works while the vault is locked.
     public func searchSecrets(query: String, limit: Int = 30) throws -> [SecretSearchHit] {
         let tokens = query.lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init)
@@ -548,14 +573,14 @@ public final class Vault {
                 uniqueKeysWithValues: try store.fetchAllEnvironments(projectId: project.id).map { ($0.id, $0.name) })
             for secret in try store.fetchAllSecrets(projectId: project.id).sorted(by: { $0.name < $1.name }) {
                 let environments = Set(try store.fetchAllSecretValues(secretId: secret.id).map { record in
-                    record.environmentId.flatMap { environmentNameById[$0] } ?? "Default"
+                    record.environmentId.flatMap { environmentNameById[$0] } ?? StandardEnvironment.prod
                 }).sorted()
-                let haystack = ([secret.name, secret.description ?? "", secret.category, project.name] + environments)
+                let haystack = ([secret.name, secret.description ?? "", project.name] + environments)
                     .joined(separator: " ").lowercased()
                 guard tokens.allSatisfy({ haystack.contains($0) }) else { continue }
                 hits.append(SecretSearchHit(
                     projectId: project.id, projectName: project.name, name: secret.name,
-                    description: secret.description, category: category(from: secret),
+                    description: secret.description,
                     environments: environments))
                 if hits.count >= limit { return hits }
             }
@@ -583,7 +608,7 @@ public final class Vault {
         for secret in secrets {
             let values = try store.fetchAllSecretValues(secretId: secret.id)
             let names = Set(values.map { value in
-                value.environmentId.flatMap { environmentNamesById[$0] } ?? "Default"
+                value.environmentId.flatMap { environmentNamesById[$0] } ?? StandardEnvironment.prod
             })
             result[secret.name] = names.sorted { (orderedIndex[$0] ?? Int.max) < (orderedIndex[$1] ?? Int.max) }
         }
@@ -719,7 +744,7 @@ public final class Vault {
             for secret in try store.fetchAllSecrets(projectId: projectRecord.id).sorted(by: { $0.name < $1.name }) {
                 var values: [ArchiveValue] = []
                 for record in try store.fetchAllSecretValues(secretId: secret.id) {
-                    let environmentName = record.environmentId.flatMap { environmentNameById[$0] } ?? "Default"
+                    let environmentName = record.environmentId.flatMap { environmentNameById[$0] } ?? StandardEnvironment.prod
                     values.append(ArchiveValue(
                         environment: environmentName,
                         value: try VaultCrypto.decrypt(record.encryptedValue, using: key)
@@ -731,7 +756,7 @@ public final class Vault {
                 }
                 archivedSecrets.append(ArchiveSecret(
                     name: secret.name, description: secret.description, icon: secret.icon,
-                    category: secret.category, values: values
+                    values: values
                 ))
             }
 
@@ -834,7 +859,7 @@ public final class Vault {
                 for value in secret.values {
                     do {
                         _ = try add(name: secret.name, value: value.value, description: secret.description,
-                                    icon: secret.icon, category: SecretCategory(rawValue: secret.category),
+                                    icon: secret.icon,
                                     projectId: target.id, environmentName: value.environment)
                         summary.added += 1
                     } catch VaultError.secretAlreadyExists {
@@ -946,11 +971,7 @@ public final class Vault {
 
     private func secretFromRecord(_ record: SecretRecord, value: String) -> Secret {
         Secret(id: record.id, name: record.name, value: value, description: record.description,
-               icon: record.icon, category: category(from: record))
-    }
-
-    private func category(from record: SecretRecord) -> SecretCategory {
-        SecretCategory(rawValue: record.category) ?? .other
+               icon: record.icon)
     }
 
     private func vaultFileURL() -> URL {

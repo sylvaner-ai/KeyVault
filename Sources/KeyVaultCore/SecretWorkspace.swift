@@ -10,7 +10,7 @@ public struct SecretWorkspaceContext {
     }
 
     public var displayEnvironmentName: String {
-        environmentName ?? "Default"
+        environmentName ?? StandardEnvironment.prod
     }
 }
 
@@ -41,7 +41,6 @@ public final class SecretWorkspace {
         name: String,
         value: String,
         description: String? = nil,
-        category: SecretCategory? = nil,
         context: SecretWorkspaceContext,
         accessSource: ActivityLogEntry.AccessSource? = nil
     ) throws -> Secret {
@@ -50,7 +49,6 @@ public final class SecretWorkspace {
             value: value,
             description: description,
             icon: nil,
-            category: category,
             projectId: context.project.id,
             environmentName: context.environmentName
         )
