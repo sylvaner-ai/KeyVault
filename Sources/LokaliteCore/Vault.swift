@@ -558,6 +558,130 @@ public final class Vault {
         return json
     }
 
+    // MARK: - Full-vault archive
+
+    /// Builds an encrypted archive (envelope `0x03`) of every project, environment
+    /// and secret. Approval-tier secrets are left out (ADR 0018) and named in the
+    /// summary so the caller can warn. Nothing is written to disk here.
+    public func exportArchive(passphrase: String) throws -> (data: Data, summary: ArchiveExportSummary) {
+        let key = try requireKey()
+        var projects: [ArchiveProject] = []
+        var skipped: [String] = []
+
+        for projectRecord in try store.fetchAllProjects().sorted(by: { $0.name < $1.name }) {
+            let environments = try store.fetchAllEnvironments(projectId: projectRecord.id)
+            let environmentNameById = Dictionary(uniqueKeysWithValues: environments.map { ($0.id, $0.name) })
+            var archivedEnvironments = environments
+                .map { ArchiveEnvironment(name: $0.name, color: $0.color) }
+                .sorted { $0.name < $1.name }
+            var archivedSecrets: [ArchiveSecret] = []
+
+            for secret in try store.fetchAllSecrets(projectId: projectRecord.id).sorted(by: { $0.name < $1.name }) {
+                let policy = AgentAccessPolicy(rawValue: secret.agentAccess) ?? .allowed
+                if policy.requiresApprovalForAgents {
+                    skipped.append("\(projectRecord.name)/\(secret.name)")
+                    continue
+                }
+                var values: [ArchiveValue] = []
+                for record in try store.fetchAllSecretValues(secretId: secret.id) {
+                    let environmentName = record.environmentId.flatMap { environmentNameById[$0] } ?? "Default"
+                    values.append(ArchiveValue(
+                        environment: environmentName,
+                        value: try VaultCrypto.decrypt(record.encryptedValue, using: key)
+                    ))
+                }
+                values.sort { $0.environment < $1.environment }
+                for value in values where !archivedEnvironments.contains(where: { $0.name == value.environment }) {
+                    archivedEnvironments.append(ArchiveEnvironment(name: value.environment))
+                }
+                archivedSecrets.append(ArchiveSecret(
+                    name: secret.name, description: secret.description, icon: secret.icon,
+                    category: secret.category, agentAccess: secret.agentAccess, values: values
+                ))
+            }
+
+            projects.append(ArchiveProject(
+                name: projectRecord.name, path: projectRecord.path, icon: projectRecord.icon,
+                activeEnvironment: projectRecord.activeEnvironment,
+                environments: archivedEnvironments, secrets: archivedSecrets
+            ))
+        }
+
+        let payload = VaultArchivePayload(createdAt: iso8601(), projects: projects)
+        let data = try VaultArchive.seal(payload, passphrase: passphrase)
+        let summary = ArchiveExportSummary(
+            projectCount: payload.projectCount,
+            environmentCount: payload.environmentCount,
+            secretCount: payload.secretCount,
+            skippedNames: skipped
+        )
+        return (data, summary)
+    }
+
+    /// Applies a decrypted archive. Missing projects and environments are created.
+    /// A secret that already exists in the target environment is kept unless
+    /// `overwrite` is set, so nothing is replaced silently. Invalid entries are
+    /// reported in `failedNames` instead of aborting the whole import.
+    @discardableResult
+    public func importArchive(_ payload: VaultArchivePayload, overwrite: Bool = false) throws -> ArchiveImportSummary {
+        var summary = ArchiveImportSummary()
+
+        for archived in payload.projects {
+            let target: Project
+            let isNewProject: Bool
+            if let existing = try project(name: archived.name) {
+                target = existing
+                isNewProject = false
+            } else {
+                target = try addProject(name: archived.name, path: archived.path, icon: archived.icon)
+                isNewProject = true
+                summary.projectsCreated += 1
+            }
+
+            var knownEnvironments = Set(try listEnvironments(projectId: target.id).map(\.name))
+            let wanted = archived.environments + archived.secrets.flatMap { secret in
+                secret.values.map { ArchiveEnvironment(name: $0.environment) }
+            }
+            for environment in wanted where !knownEnvironments.contains(environment.name) {
+                _ = try addEnvironment(name: environment.name, projectId: target.id, color: environment.color)
+                knownEnvironments.insert(environment.name)
+                summary.environmentsCreated += 1
+            }
+
+            for secret in archived.secrets {
+                let isNewSecret = try store.fetchSecret(name: secret.name, projectId: target.id) == nil
+                for value in secret.values {
+                    do {
+                        _ = try add(name: secret.name, value: value.value, description: secret.description,
+                                    icon: secret.icon, category: SecretCategory(rawValue: secret.category),
+                                    projectId: target.id, environmentName: value.environment)
+                        summary.added += 1
+                    } catch VaultError.secretAlreadyExists {
+                        if overwrite {
+                            _ = try set(name: secret.name, value: value.value,
+                                        projectId: target.id, environmentName: value.environment)
+                            summary.updated += 1
+                        } else {
+                            summary.skipped += 1
+                        }
+                    } catch VaultError.invalidSecretName {
+                        summary.failedNames.append("\(archived.name)/\(secret.name)")
+                        break
+                    }
+                }
+                if isNewSecret, let policy = AgentAccessPolicy(rawValue: secret.agentAccess), policy != .allowed,
+                   try store.fetchSecret(name: secret.name, projectId: target.id) != nil {
+                    try setAgentAccess(name: secret.name, projectId: target.id, policy: policy)
+                }
+            }
+
+            if isNewProject, let active = archived.activeEnvironment, knownEnvironments.contains(active) {
+                try setActiveEnvironment(name: active, projectId: target.id)
+            }
+        }
+        return summary
+    }
+
     /// Decrypts an encrypted export envelope produced by `export(projectId:passphrase:)`
     /// and returns the `[name: value]` map it contains. Throws `invalidExportPassphrase`
     /// when the passphrase is wrong or the file is not a valid encrypted export.

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `lokalite backup --all` writes one encrypted archive (format `0x03`) of every project, environment and secret, with a confirmed passphrase. Argon2id + AES-256-GCM; the header is authenticated and out-of-range key-derivation settings are refused on read. Approval-tier secrets stay excluded and are listed.
+- `lokalite restore` reads full-vault archives. Missing projects and environments are created, existing secrets are kept unless `--overwrite` is passed, and invalid names are reported instead of aborting. Older single-project backups (`0x02`) still restore as before.
+
 ### Fixed
 - Exports and backups are written atomically (temporary file, flush, rename) with owner-only permissions (`0600`). A failure no longer leaves a partial file, and plaintext `.env` exports are no longer world-readable.
 - `.env` round trip: values containing quotes, backslashes or line breaks are now restored exactly on import. Double-quoted values understand `\\`, `\"`, `\n` and `\r`.
