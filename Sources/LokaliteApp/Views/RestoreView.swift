@@ -9,6 +9,13 @@ struct RestoreView: View {
     @Environment(VaultViewModel.self) private var vault
     @Environment(\.dismiss) private var dismiss
 
+    /// Set when restoring an automatic backup: it is already decrypted by the vault key.
+    private let preloaded: VaultArchivePayload?
+
+    init(preloaded: VaultArchivePayload? = nil) {
+        self.preloaded = preloaded
+    }
+
     @State private var fileURL: URL?
     @State private var passphrase = ""
     @State private var payload: VaultArchivePayload?
@@ -30,7 +37,7 @@ struct RestoreView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Restore from archive").font(.headline)
+            Text(preloaded == nil ? "Restore from archive" : "Restore automatic backup").font(.headline)
 
             if let summary {
                 resultView(summary)
@@ -42,6 +49,13 @@ struct RestoreView: View {
         }
         .padding(20)
         .frame(width: 480)
+        .onAppear {
+            if let preloaded, payload == nil {
+                payload = preloaded
+                plan = vault.planArchiveImport(preloaded)
+                strategy = .overwrite
+            }
+        }
         .confirmationDialog(
             "Overwrite \(overwriteKeys.count) existing values?",
             isPresented: $confirmOverwrite,
@@ -130,11 +144,13 @@ struct RestoreView: View {
 
             errorText
             HStack {
-                Button("Back") {
-                    self.payload = nil
-                    self.plan = nil
-                    chosenKeys = []
-                    strategy = .ignore
+                if preloaded == nil {
+                    Button("Back") {
+                        self.payload = nil
+                        self.plan = nil
+                        chosenKeys = []
+                        strategy = .ignore
+                    }
                 }
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }

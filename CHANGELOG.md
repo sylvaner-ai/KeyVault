@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Automatic backups.** Before any destructive change (deleting a secret, environment or project, editing or replacing a value, moving a secret, overwriting during import or restore) the vault is saved as an encrypted snapshot in `Application Support/Lokalite/Backups`. Snapshots use the vault key (AES-256-GCM), stay on the Mac, and are skipped when nothing changed since the last one. The last 10 are kept by default (1 to 50 in Settings → Backups). If a snapshot cannot be written, the change is refused. Restore a version from Settings → Backups, or with `lokalite snapshots list|create|restore|config`.
 - **Import preview.** Importing a `.env` into an existing project now shows each key as New, Identical or Differs before anything is written. Duplicates can be ignored, overwritten, or chosen one by one, and overwriting asks for confirmation.
 - **Restore from archive** in the app (the sidebar's New menu and the welcome screen): choose a full-vault archive, enter its passphrase, review what is new, identical or different, then restore. Existing values are replaced only if you choose. Also usable after reinstalling or moving to a new Mac.
 - `lokalite restore --dry-run` previews an archive restore without writing; `--overwrite` now lists the replaced values' count and asks for confirmation.

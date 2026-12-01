@@ -577,6 +577,7 @@ final class VaultViewModel {
         do {
             let summary = try Vault.shared.importArchive(payload, overwriteKeys: overwriteKeys)
             refresh()
+            reloadBackups()
             return summary
         } catch {
             errorMessage = error.localizedDescription
@@ -650,6 +651,47 @@ final class VaultViewModel {
             if selectedProject?.id == project.id { selectedProject = updated }
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: - Automatic backups
+
+    var backupPolicy = SnapshotPolicy()
+    var backups: [SnapshotInfo] = []
+
+    func reloadBackups() {
+        guard !isLocked else { return }
+        backupPolicy = Vault.shared.autoBackupPolicy()
+        backups = Vault.shared.listSnapshots()
+    }
+
+    func updateBackupPolicy(enabled: Bool, retention: Int) {
+        renewSession()
+        do {
+            try Vault.shared.setAutoBackupPolicy(SnapshotPolicy(enabled: enabled, retention: retention))
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        reloadBackups()
+    }
+
+    func backupNow() {
+        renewSession()
+        do {
+            try Vault.shared.createSnapshot(reason: "manual")
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        reloadBackups()
+    }
+
+    func readBackup(_ info: SnapshotInfo) -> VaultArchivePayload? {
+        renewSession()
+        do {
+            return try Vault.shared.readSnapshot(info)
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
         }
     }
 

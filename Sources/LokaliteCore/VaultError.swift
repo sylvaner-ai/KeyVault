@@ -21,6 +21,7 @@ public enum VaultError: Error, LocalizedError {
     case databaseError(String)
     case invalidExportPassphrase
     case keyDerivationFailed(String)
+    case snapshotFailed(String)
 
     public var errorDescription: String? {
         switch self {
@@ -65,6 +66,8 @@ public enum VaultError: Error, LocalizedError {
             return "Invalid passphrase for encrypted export."
         case .keyDerivationFailed(let message):
             return "Failed to derive export key: \(message)"
+        case .snapshotFailed(let message):
+            return "The automatic backup before this change failed, so nothing was changed: \(message) You can turn automatic backups off in Settings."
         }
     }
 }

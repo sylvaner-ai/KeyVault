@@ -110,6 +110,7 @@ public enum ArchiveError: Error, LocalizedError, Equatable {
     case unsafeParameters
     case wrongPassphraseOrTampered
     case unsupportedSchema(Int)
+    case snapshotUnreadable
 
     public var errorDescription: String? {
         switch self {
@@ -125,6 +126,8 @@ public enum ArchiveError: Error, LocalizedError, Equatable {
             return "Wrong passphrase, or the archive was modified."
         case .unsupportedSchema(let version):
             return "This archive uses a newer format (schema \(version)). Update the app to read it."
+        case .snapshotUnreadable:
+            return "This automatic backup cannot be decrypted with this Mac's vault key, or it was modified."
         }
     }
 }
