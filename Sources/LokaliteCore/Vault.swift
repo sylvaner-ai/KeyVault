@@ -545,6 +545,34 @@ public final class Vault {
         try store.updateSecret(record)
     }
 
+    /// Instant search across every project. Every word of `query` must match the
+    /// secret name, description, category, project name or an environment name.
+    /// Values are never read or matched, so this works while the vault is locked.
+    public func searchSecrets(query: String, limit: Int = 30) throws -> [SecretSearchHit] {
+        let tokens = query.lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        guard !tokens.isEmpty else { return [] }
+
+        var hits: [SecretSearchHit] = []
+        for project in try store.fetchAllProjects().sorted(by: { $0.name < $1.name }) {
+            let environmentNameById = Dictionary(
+                uniqueKeysWithValues: try store.fetchAllEnvironments(projectId: project.id).map { ($0.id, $0.name) })
+            for secret in try store.fetchAllSecrets(projectId: project.id).sorted(by: { $0.name < $1.name }) {
+                let environments = Set(try store.fetchAllSecretValues(secretId: secret.id).map { record in
+                    record.environmentId.flatMap { environmentNameById[$0] } ?? "Default"
+                }).sorted()
+                let haystack = ([secret.name, secret.description ?? "", secret.category, project.name] + environments)
+                    .joined(separator: " ").lowercased()
+                guard tokens.allSatisfy({ haystack.contains($0) }) else { continue }
+                hits.append(SecretSearchHit(
+                    projectId: project.id, projectName: project.name, name: secret.name,
+                    description: secret.description, category: category(from: secret),
+                    environments: environments))
+                if hits.count >= limit { return hits }
+            }
+        }
+        return hits
+    }
+
     public func secretCount(projectId: String, environmentName: String? = nil) throws -> Int {
         let environmentId = try resolveEnvironmentId(name: environmentName, projectId: projectId)
         return try store.countSecretValuesInEnvironment(projectId: projectId, environmentId: environmentId)

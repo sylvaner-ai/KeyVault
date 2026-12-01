@@ -654,6 +654,14 @@ final class VaultViewModel {
         }
     }
 
+    // MARK: - Global search
+
+    /// Secrets matching `query` in any project (names and metadata only).
+    func searchSecrets(_ query: String) -> [SecretSearchHit] {
+        guard !isLocked else { return [] }
+        return (try? Vault.shared.searchSecrets(query: query)) ?? []
+    }
+
     // MARK: - Automatic backups
 
     var backupPolicy = SnapshotPolicy()

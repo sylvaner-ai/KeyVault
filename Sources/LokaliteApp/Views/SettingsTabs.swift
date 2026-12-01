@@ -28,7 +28,8 @@ struct SecretsTab: View {
         return vault.secrets.filter {
             $0.name.lowercased().contains(q) ||
             ($0.description?.lowercased().contains(q) ?? false) ||
-            $0.category.label.lowercased().contains(q)
+            $0.category.label.lowercased().contains(q) ||
+            (vault.secretEnvironmentNames[$0.name] ?? []).contains { $0.lowercased().contains(q) }
         }
     }
 
@@ -52,6 +53,16 @@ struct SecretsTab: View {
             .padding(.horizontal, 36)
             .padding(.top, 24)
             .padding(.bottom, 16)
+            .background {
+                // ⇧⌘C copies the selected secret (⌘C stays the system Copy).
+                Button("") {
+                    if let selectedSecret { vault.copyToClipboard(selectedSecret) }
+                }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+                .frame(width: 0, height: 0)
+                .opacity(0)
+                .accessibilityHidden(true)
+            }
 
             HStack(alignment: .top, spacing: 0) {
                 Group {

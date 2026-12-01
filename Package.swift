@@ -43,6 +43,7 @@ let package = Package(
                 .product(name: "Sparkle", package: "Sparkle"),
             ],
             path: "Sources/LokaliteApp",
+            exclude: ["Localization"],
             resources: [
                 .process("Resources")
             ],

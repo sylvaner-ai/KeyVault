@@ -110,6 +110,8 @@ jobs:
           # SPM resource bundles (Bundle.module) must ship inside the app,
           # otherwise resource lookups crash at runtime
           cp -R "${APP_PRODUCTS}"/*.bundle LokaliteApp.app/Contents/Resources/
+          # SwiftUI looks up translated strings in the main bundle: ship the .lproj folders there
+          cp -R Sources/LokaliteApp/Localization/*.lproj LokaliteApp.app/Contents/Resources/
 
           cat > LokaliteApp.app/Contents/Info.plist << EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -132,6 +134,13 @@ jobs:
             <string>${SHORT_VERSION}</string>
             <key>CFBundlePackageType</key>
             <string>APPL</string>
+            <key>CFBundleDevelopmentRegion</key>
+            <string>en</string>
+            <key>CFBundleLocalizations</key>
+            <array>
+              <string>en</string>
+              <string>fr</string>
+            </array>
             <key>LSMinimumSystemVersion</key>
             <string>13.0</string>
             <key>LSUIElement</key>
