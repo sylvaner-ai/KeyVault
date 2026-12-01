@@ -529,6 +529,62 @@ final class VaultViewModel {
         }
     }
 
+    /// Same as `importEnv(... overwrite:)` but replaces only the named secrets.
+    @discardableResult
+    func importEnv(pairs: [(name: String, value: String)], projectId: String,
+                   environmentName: String, overwriteNames: Set<String>) -> ImportSummary? {
+        renewSession()
+        do {
+            let summary = try Vault.shared.importEnv(pairs: pairs, projectId: projectId,
+                                                     environmentName: environmentName,
+                                                     overwriteNames: overwriteNames)
+            reloadSecrets()
+            reloadDashboardSummaries()
+            return summary
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// Preview of a `.env` import into an existing project. Writes nothing.
+    func planEnvImport(pairs: [(name: String, value: String)], projectId: String,
+                       environmentName: String) -> ImportPlan? {
+        renewSession()
+        do {
+            return try Vault.shared.planEnvImport(pairs: pairs, projectId: projectId,
+                                                  environmentName: environmentName)
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// Preview of restoring a decrypted archive. Writes nothing.
+    func planArchiveImport(_ payload: VaultArchivePayload) -> ImportPlan? {
+        renewSession()
+        do {
+            return try Vault.shared.planArchiveImport(payload)
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// Applies a decrypted archive; only the conflicts in `overwriteKeys` are replaced.
+    func restoreArchive(_ payload: VaultArchivePayload, overwriteKeys: Set<String>) -> ArchiveImportSummary? {
+        renewSession()
+        do {
+            let summary = try Vault.shared.importArchive(payload, overwriteKeys: overwriteKeys)
+            refresh()
+            reloadBackups()
+            return summary
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
     /// Create a project from parsed `.env` pairs. A non-Default environment name
     /// renames the auto-created Default rather than leaving an empty one behind.
     @discardableResult
@@ -596,6 +652,84 @@ final class VaultViewModel {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    // MARK: - Automatic backups
+
+    var backupPolicy = SnapshotPolicy()
+    var backups: [SnapshotInfo] = []
+
+    func reloadBackups() {
+        guard !isLocked else { return }
+        backupPolicy = Vault.shared.autoBackupPolicy()
+        backups = Vault.shared.listSnapshots()
+    }
+
+    func updateBackupPolicy(enabled: Bool, retention: Int) {
+        renewSession()
+        do {
+            try Vault.shared.setAutoBackupPolicy(SnapshotPolicy(enabled: enabled, retention: retention))
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        reloadBackups()
+    }
+
+    func backupNow() {
+        renewSession()
+        do {
+            try Vault.shared.createSnapshot(reason: "manual")
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        reloadBackups()
+    }
+
+    func readBackup(_ info: SnapshotInfo) -> VaultArchivePayload? {
+        renewSession()
+        do {
+            return try Vault.shared.readSnapshot(info)
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    // MARK: - Export
+
+    /// Outcome of an export, shown to the user. Never contains secret values.
+    struct ExportReport {
+        let destination: URL
+        let itemCount: Int
+        let detail: String
+        let skippedNames: [String]
+    }
+
+    /// Writes the selected environment as a plaintext `.env` file (owner-only, atomic).
+    func exportSelectedEnvironment(to url: URL) throws -> ExportReport {
+        renewSession()
+        guard let project = selectedProject else { throw VaultError.noActiveProject }
+        let environmentName = selectedEnvironment?.name ?? project.activeEnvironment
+        let result = try Vault.shared.exportEnvFile(projectId: project.id, environmentName: environmentName)
+        try AtomicFileWriter.write(result.data, to: url)
+        return ExportReport(
+            destination: url, itemCount: result.count,
+            detail: "\(project.name) · \(environmentName ?? "Default") · plaintext .env",
+            skippedNames: result.skippedNames
+        )
+    }
+
+    /// Writes every project, environment and secret as a passphrase-encrypted archive.
+    func exportFullArchive(passphrase: String, to url: URL) throws -> ExportReport {
+        renewSession()
+        let result = try Vault.shared.exportArchive(passphrase: passphrase)
+        try AtomicFileWriter.write(result.data, to: url)
+        let summary = result.summary
+        return ExportReport(
+            destination: url, itemCount: summary.secretCount,
+            detail: "\(summary.projectCount) projects · \(summary.environmentCount) environments · encrypted archive",
+            skippedNames: summary.skippedNames
+        )
     }
 
     // MARK: - Clipboard

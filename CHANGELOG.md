@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Automatic backups.** Before any destructive change (deleting a secret, environment or project, editing or replacing a value, moving a secret, overwriting during import or restore) the vault is saved as an encrypted snapshot in `Application Support/Lokalite/Backups`. Snapshots use the vault key (AES-256-GCM), stay on the Mac, and are skipped when nothing changed since the last one. The last 10 are kept by default (1 to 50 in Settings → Backups). If a snapshot cannot be written, the change is refused. Restore a version from Settings → Backups, or with `lokalite snapshots list|create|restore|config`.
+- **Import preview.** Importing a `.env` into an existing project now shows each key as New, Identical or Differs before anything is written. Duplicates can be ignored, overwritten, or chosen one by one, and overwriting asks for confirmation.
+- **Restore from archive** in the app (the sidebar's New menu and the welcome screen): choose a full-vault archive, enter its passphrase, review what is new, identical or different, then restore. Existing values are replaced only if you choose. Also usable after reinstalling or moving to a new Mac.
+- `lokalite restore --dry-run` previews an archive restore without writing; `--overwrite` now lists the replaced values' count and asks for confirmation.
+- **Export** button in the sidebar (⇧⌘E). It exports the selected environment as a plaintext `.env` (explicit confirmation, owner-only file) or the whole vault as an encrypted archive (passphrase typed twice, 12 characters minimum). The result screen shows the destination, the item count and any secrets left out; a failure writes nothing.
+- `lokalite backup --all` writes one encrypted archive (format `0x03`) of every project, environment and secret, with a confirmed passphrase. Argon2id + AES-256-GCM; the header is authenticated and out-of-range key-derivation settings are refused on read. Approval-tier secrets stay excluded and are listed.
+- `lokalite restore` reads full-vault archives. Missing projects and environments are created, existing secrets are kept unless `--overwrite` is passed, and invalid names are reported instead of aborting. Older single-project backups (`0x02`) still restore as before.
+
+### Fixed
+- Exports and backups are written atomically (temporary file, flush, rename) with owner-only permissions (`0600`). A failure no longer leaves a partial file, and plaintext `.env` exports are no longer world-readable.
+- `.env` round trip: values containing quotes, backslashes or line breaks are now restored exactly on import. Double-quoted values understand `\\`, `\"`, `\n` and `\r`.
+
 ## [2.9.0] - 2026-11-08
 
 ### Added

@@ -126,6 +126,28 @@ final class EnvFileFormatTests: XCTestCase {
         XCTAssertEqual(pairs.map(\.value), ["bar", "sk-123", "single", "value"])
     }
 
+    func testRoundTripPreservesTrickyValues() {
+        let values = [
+            #"a\b"c"#,
+            "line1\nline2",
+            "crlf\r\nvalue",
+            #"C:\path\new"#,
+            #"ends-with-backslash\"#,
+            "has # hash and = equals",
+            "",
+        ]
+        for value in values {
+            let parsed = EnvFileFormat.parse(EnvFileFormat.line(name: "K", value: value))
+            XCTAssertEqual(parsed.count, 1, "value: \(value.debugDescription)")
+            XCTAssertEqual(parsed.first?.value, value)
+        }
+    }
+
+    func testDoubleQuotedKeepsUnknownEscapesAndSingleQuotesStayLiteral() {
+        let pairs = EnvFileFormat.parse(#"A="C:\temp\x""# + "\n" + #"B='a\nb'"#)
+        XCTAssertEqual(pairs.map(\.value), [#"C:\temp\x"#, #"a\nb"#])
+    }
+
     func testSkipsBlankAndCommentAndKeylessLines() {
         let pairs = EnvFileFormat.parse("\n#only a comment\n=novalue\nKEY=ok\n")
         XCTAssertEqual(pairs.count, 1)

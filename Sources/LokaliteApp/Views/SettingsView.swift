@@ -30,6 +30,8 @@ struct SettingsView: View {
         case projectAppearance(Project?)
         case environmentAppearance(VaultEnvironment)
         case importEnv(ImportEnvRequest)
+        case export
+        case restore
 
         var id: String {
             switch self {
@@ -40,6 +42,8 @@ struct SettingsView: View {
             case .projectAppearance(let project): "project-\(project?.id ?? "new")"
             case .environmentAppearance(let environment): "environment-\(environment.id)"
             case .importEnv(let request): "import-env-\(request.id)"
+            case .export: "export"
+            case .restore: "restore"
             }
         }
     }
@@ -115,6 +119,10 @@ struct SettingsView: View {
                 EnvironmentAppearanceView(environment: environment).environment(vault)
             case .importEnv(let request):
                 ImportEnvView(request: request).environment(vault)
+            case .export:
+                ExportView().environment(vault)
+            case .restore:
+                RestoreView().environment(vault)
             }
         }
         .confirmationDialog(
@@ -313,6 +321,9 @@ struct SettingsView: View {
                     Button("Import from .env…") {
                         beginImportFromEnv(mode: .createProject)
                     }
+                    Button("Restore from archive…") {
+                        presentedSheet = .restore
+                    }
                 } label: {
                     // Small plate button: it sits on the "Projects" section label,
                     // so it's shorter than the toolbar buttons.
@@ -374,14 +385,20 @@ struct SettingsView: View {
                 .padding(.horizontal, 14)
                 .padding(.top, 8)
 
-            // Expanded: Activity and Settings share one row. Collapsed: stacked icons.
+            // Expanded: Activity, Export and Settings share one row. Collapsed: stacked icons.
             Group {
                 if compact {
-                    VStack(spacing: 0) { activityButton(compact: true); settingsButton(compact: true) }
+                    VStack(spacing: 0) {
+                        activityButton(compact: true)
+                        exportButton(compact: true)
+                        settingsButton(compact: true)
+                    }
                 } else {
                     // Both icon-only; the tooltips carry the names.
                     HStack(spacing: 4) {
                         activityButton(compact: true)
+                        Spacer()
+                        exportButton(compact: true)
                         Spacer()
                         settingsButton(compact: true)
                     }
@@ -400,6 +417,13 @@ struct SettingsView: View {
                             isSelected: pane == .activity) {
             pane = .activity
         }
+    }
+
+    private func exportButton(compact: Bool) -> some View {
+        sidebarFooterButton("Export (⇧⌘E)", systemImage: "square.and.arrow.up", compact: compact, isSelected: false) {
+            presentedSheet = .export
+        }
+        .keyboardShortcut("e", modifiers: [.command, .shift])
     }
 
     private func settingsButton(compact: Bool) -> some View {
@@ -588,6 +612,13 @@ struct SettingsView: View {
                 .buttonStyle(LinkButtonStyle(tone: .brand))
                 .font(.system(size: 13, weight: .medium))
                 .help("Pick an existing .env file (or its folder) to create a project from it")
+
+                Button("Restore from archive") {
+                    presentedSheet = .restore
+                }
+                .buttonStyle(LinkButtonStyle(tone: .brand))
+                .font(.system(size: 13, weight: .medium))
+                .help("Restore a full-vault archive, for example after reinstalling or changing Mac")
             }
 
             // Onboarding replaces the whole dashboard, sidebar included, so without

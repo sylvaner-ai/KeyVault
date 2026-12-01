@@ -9,6 +9,7 @@ struct AppSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var sessionTimeoutSeconds: Double = 300
     @State private var clipboardClearSeconds: Double = 30
+    @State private var restoringBackup: VaultArchivePayload?
 
     private var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
@@ -71,6 +72,46 @@ struct AppSettingsView: View {
                     }
                 }
 
+                Section("Backups") {
+                    Toggle("Back up automatically before destructive changes", isOn: Binding(
+                        get: { vault.backupPolicy.enabled },
+                        set: { vault.updateBackupPolicy(enabled: $0, retention: vault.backupPolicy.retention) }
+                    ))
+                    Stepper(value: Binding(
+                        get: { vault.backupPolicy.retention },
+                        set: { vault.updateBackupPolicy(enabled: vault.backupPolicy.enabled, retention: $0) }
+                    ), in: SnapshotPolicy.retentionRange) {
+                        Text("Keep the last \(vault.backupPolicy.retention) versions")
+                    }
+                    Text("Encrypted with this Mac's vault key and stored only on this Mac. To move to another Mac, use Export → Whole vault.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Button {
+                        vault.backupNow()
+                    } label: {
+                        Label("Back Up Now", systemImage: "externaldrive.badge.timemachine")
+                    }
+                    if vault.backups.isEmpty {
+                        Text("No backup yet.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(vault.backups.prefix(vault.backupPolicy.retention)) { backup in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(backup.createdAt.formatted(date: .abbreviated, time: .standard))
+                                Text(backup.reason.replacingOccurrences(of: "-", with: " "))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button("Restore…") {
+                                restoringBackup = vault.readBackup(backup)
+                            }
+                        }
+                    }
+                }
+
                 Section("Updates") {
                     LabeledContent("Version", value: appVersion)
 
@@ -92,6 +133,15 @@ struct AppSettingsView: View {
             .onAppear {
                 sessionTimeoutSeconds = vault.sessionTimeoutSeconds
                 clipboardClearSeconds = vault.clipboardClearSeconds
+                vault.reloadBackups()
+            }
+            .sheet(isPresented: Binding(
+                get: { restoringBackup != nil },
+                set: { if !$0 { restoringBackup = nil } }
+            )) {
+                if let restoringBackup {
+                    RestoreView(preloaded: restoringBackup).environment(vault)
+                }
             }
             .onChange(of: sessionTimeoutSeconds) { _, newValue in vault.sessionTimeoutSeconds = newValue }
             .onChange(of: clipboardClearSeconds) { _, newValue in vault.clipboardClearSeconds = newValue }
@@ -103,7 +153,7 @@ struct AppSettingsView: View {
                 }
             }
         }
-        .frame(width: 440, height: 360)
+        .frame(width: 460, height: 560)
     }
 }
 

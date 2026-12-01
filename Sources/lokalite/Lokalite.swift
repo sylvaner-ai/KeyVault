@@ -23,6 +23,7 @@ struct LokaliteCLI: ParsableCommand {
             ImportCommand.self,
             BackupCommand.self,
             RestoreCommand.self,
+            SnapshotsCommand.self,
             ShellCommand.self,
             StatusCommand.self,
             LogCommand.self,
