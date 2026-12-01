@@ -132,15 +132,6 @@ public final class Vault {
         try store.setConfigValue(key: "active_project_id", value: id)
     }
 
-    public func linkProject(id: String, path: String?) throws {
-        guard var record = try store.fetchProject(id: id) else {
-            throw VaultError.projectNotFound(id)
-        }
-        record.path = path
-        record.updatedAt = iso8601()
-        try store.updateProject(record)
-    }
-
     public func setActiveEnvironment(name: String?, projectId: String) throws {
         guard var record = try store.fetchProject(id: projectId) else {
             throw VaultError.projectNotFound(projectId)

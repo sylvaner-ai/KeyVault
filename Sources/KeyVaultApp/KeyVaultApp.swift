@@ -10,22 +10,21 @@ struct KeyVaultApp: App {
         MenuBarExtra {
             VaultPopover()
                 .environment(appDelegate.vault)
-                .frame(width: 360, height: 420)
         } label: {
             MenuBarIcon()
-            if VaultConfiguration.isDevelopmentBuild {
-                Text("DEV")
-            }
         }
         .menuBarExtraStyle(.window)
 
-        Window("KeyVault", id: "settings") {
+        Window("KeyVault", id: "main") {
+            MainWindow()
+                .environment(appDelegate.vault)
+        }
+        .defaultSize(width: 1120, height: 680)
+
+        Settings {
             SettingsView()
                 .environment(appDelegate.vault)
-                .frame(minWidth: 1060, minHeight: 620)
         }
-        .defaultSize(width: 1180, height: 720)
-        .windowStyle(.hiddenTitleBar)
     }
 }
 
@@ -33,8 +32,6 @@ struct KeyVaultApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let vault = VaultViewModel()
     let hotkeyManager = GlobalHotkeyManager()
-    private var windowEventMonitor: Any?
-    private var windowKeyObserver: NSObjectProtocol?
     private var activationPolicyObservers: [NSObjectProtocol] = []
     private var statusItemMenuMonitor: Any?
 
@@ -70,35 +67,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func setupWindowBehavior() {
-        windowEventMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
-            guard event.clickCount == 2,
-                  let window = event.window,
-                  window.identifier?.rawValue == "settings" else { return event }
-
-            let location = event.locationInWindow
-            let windowHeight = window.frame.height
-            guard location.y > windowHeight - 54 else { return event }
-
-            if let hit = window.contentView?.hitTest(location), hit is NSControl {
-                return event
-            }
-
-            window.zoom(nil)
-            return nil
-        }
-        windowKeyObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
-        ) { [weak self] note in
-            guard let window = note.object as? NSWindow,
-                  window.identifier?.rawValue == "settings" else { return }
-            window.isMovableByWindowBackground = true
-            Task { @MainActor [weak self] in
-                if let obs = self?.windowKeyObserver {
-                    NotificationCenter.default.removeObserver(obs)
-                    self?.windowKeyObserver = nil
-                }
-            }
-        }
         setupActivationPolicyBehavior()
     }
 
@@ -111,14 +79,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
         ) { [weak self] note in
             guard let window = note.object as? NSWindow,
-                  window.identifier?.rawValue == "settings" else { return }
+                  window.identifier?.rawValue == "main" else { return }
             self?.updateActivationPolicy()
         }
         let closed = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification, object: nil, queue: .main
         ) { [weak self] note in
             guard let window = note.object as? NSWindow,
-                  window.identifier?.rawValue == "settings" else { return }
+                  window.identifier?.rawValue == "main" else { return }
             self?.updateActivationPolicy(excluding: window)
         }
         activationPolicyObservers = [opened, closed]
@@ -128,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // during willClose), so it must not count toward "a manager window is visible".
     private func updateActivationPolicy(excluding excluded: NSWindow? = nil) {
         let managerVisible = NSApp.windows.contains { window in
-            window.identifier?.rawValue == "settings"
+            window.identifier?.rawValue == "main"
                 && window !== excluded
                 && window.isVisible
         }
@@ -151,7 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                   let contentView = window.contentView else { return event }
 
             let menu = NSMenu()
-            menu.addItem(NSMenuItem(title: "Quit KeyVault",
+            menu.addItem(NSMenuItem(title: "Quitter KeyVault",
                                     action: #selector(NSApplication.terminate(_:)),
                                     keyEquivalent: "q"))
             NSMenu.popUpContextMenu(menu, with: event, for: contentView)

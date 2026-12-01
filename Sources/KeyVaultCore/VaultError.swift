@@ -26,48 +26,48 @@ public enum VaultError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .vaultLocked:
-            return "The vault is locked. Unlock it in the KeyVault app (or approve the unlock prompt) and retry."
+            return "Le coffre est verrouillé. Déverrouillez-le dans KeyVault puis réessayez."
         case .keychainReadFailed(let status):
             if status == errSecAuthFailed {
-                return "Keychain read denied (errSecAuthFailed, -25293). This is usually NOT a locked keychain: the process is not authorized to read the vault key, typically because the item's access-control (partition) list no longer matches the caller's code signature after a re-sign or Developer ID change. Re-add the partition with `security set-key-partition-list` for the login keychain. Do NOT delete the keychain item — that destroys the vault key and makes the vault unrecoverable. A locked keychain (`security unlock-keychain`) is only the cause if the whole login keychain is locked."
+                return "Lecture du trousseau refusée (errSecAuthFailed, -25293). Ce n'est en général pas un trousseau verrouillé : l'application n'est plus autorisée à lire la clé du coffre, souvent après une nouvelle signature du code. Ne supprimez surtout pas l'élément du trousseau : la clé du coffre serait perdue et le coffre irrécupérable."
             }
-            return "Keychain read failed (status \(status)). If the login keychain is locked, run `security unlock-keychain`; also confirm it is in the search list with `security list-keychains`."
+            return "Lecture du trousseau impossible (code \(status)). Si le trousseau de session est verrouillé, déverrouillez-le puis relancez KeyVault."
         case .keychainWriteFailed(let status):
-            return "Keychain write failed (status \(status))."
+            return "Écriture dans le trousseau impossible (code \(status))."
         case .keychainKeyUnreachable:
-            return "A vault key already exists in the login keychain but could not be read, so it was not overwritten. Check that the login keychain is in the search list (`security list-keychains`) and unlocked, then relaunch."
+            return "Une clé de coffre existe déjà dans le trousseau de session mais elle est illisible, donc elle n'a pas été remplacée. Vérifiez que le trousseau est déverrouillé, puis relancez KeyVault."
         case .invalidSecretName(let name):
-            return "Invalid secret name '\(name)'. Names must be shell-safe environment variable identifiers: a letter or underscore followed by letters, digits, or underscores (^[A-Za-z_][A-Za-z0-9_]*$)."
+            return "Nom de secret invalide : « \(name) ». Utilisez des lettres, des chiffres et _, sans commencer par un chiffre (^[A-Za-z_][A-Za-z0-9_]*$)."
         case .encryptionFailed:
-            return "Failed to encrypt secret value."
+            return "Le chiffrement de la valeur a échoué."
         case .decryptionFailed:
-            return "Failed to decrypt secret value. The vault key may have changed."
+            return "Le déchiffrement de la valeur a échoué. La clé du coffre a peut-être changé."
         case .secretNotFound(let name):
-            return "Secret '\(name)' not found."
+            return "Secret « \(name) » introuvable."
         case .secretAlreadyExists(let name):
-            return "Secret '\(name)' already exists. Use `set` to update it."
+            return "Le secret « \(name) » existe déjà."
         case .projectNotFound(let name):
-            return "Project '\(name)' not found."
+            return "Projet « \(name) » introuvable."
         case .projectAlreadyExists(let name):
-            return "Project '\(name)' already exists."
+            return "Le projet « \(name) » existe déjà."
         case .projectContainsSecrets(let name):
-            return "Project '\(name)' contains environments or secrets and cannot be deleted."
+            return "Le projet « \(name) » contient des environnements ou des secrets et ne peut pas être supprimé."
         case .environmentNotFound(let name):
-            return "Environment '\(name)' not found."
+            return "Environnement « \(name) » introuvable."
         case .environmentAlreadyExists(let name):
-            return "Environment '\(name)' already exists in this project."
+            return "L'environnement « \(name) » existe déjà dans ce projet."
         case .environmentContainsSecrets(let name):
-            return "Environment '\(name)' contains secret values and cannot be deleted."
+            return "L'environnement « \(name) » contient des secrets et ne peut pas être supprimé."
         case .noActiveProject:
-            return "No active project. Run `keyvault project use <name>` or `cd` into a linked project directory."
+            return "Aucun projet actif. Sélectionnez un projet."
         case .databaseError(let message):
-            return "Database error: \(message)"
+            return "Erreur de base de données : \(message)"
         case .invalidExportPassphrase:
-            return "Invalid passphrase for encrypted export."
+            return "Mot de passe d'export invalide."
         case .keyDerivationFailed(let message):
-            return "Failed to derive export key: \(message)"
+            return "Dérivation de la clé d'export impossible : \(message)"
         case .snapshotFailed(let message):
-            return "The automatic backup before this change failed, so nothing was changed: \(message) You can turn automatic backups off in Settings."
+            return "La sauvegarde automatique avant cette modification a échoué, donc rien n'a été modifié : \(message) Vous pouvez désactiver les sauvegardes automatiques dans les Réglages."
         }
     }
 }

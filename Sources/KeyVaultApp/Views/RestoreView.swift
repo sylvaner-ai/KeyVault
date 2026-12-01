@@ -37,7 +37,7 @@ struct RestoreView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(preloaded == nil ? "Restore from archive" : "Restore automatic backup").font(.headline)
+            Text(preloaded == nil ? "Restaurer une archive" : "Restaurer une sauvegarde automatique").font(.headline)
 
             if let summary {
                 resultView(summary)
@@ -57,14 +57,14 @@ struct RestoreView: View {
             }
         }
         .confirmationDialog(
-            "Overwrite \(overwriteKeys.count) existing values?",
+            "Remplacer \(overwriteKeys.count) valeur\(overwriteKeys.count > 1 ? "s" : "") existante\(overwriteKeys.count > 1 ? "s" : "") ?",
             isPresented: $confirmOverwrite,
             titleVisibility: .visible
         ) {
-            Button("Overwrite and restore", role: .destructive) { apply() }
-            Button("Cancel", role: .cancel) {}
+            Button("Remplacer et restaurer", role: .destructive) { apply() }
+            Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Their current values will be replaced.")
+            Text("Leurs valeurs actuelles seront remplacées.")
         }
     }
 
@@ -73,26 +73,25 @@ struct RestoreView: View {
     private var openView: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Button("Choose file…") { chooseFile() }
-                Text(fileURL?.lastPathComponent ?? "No file selected")
+                Button("Choisir un fichier…") { chooseFile() }
+                Text(fileURL?.lastPathComponent ?? "Aucun fichier choisi")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
-            SecureField("Archive passphrase", text: $passphrase)
-            Text("The archive is decrypted in memory only. You will see a preview before anything is changed.")
+            SecureField("Mot de passe de l'archive", text: $passphrase)
+            Text("L'archive est déchiffrée en mémoire seulement. Un aperçu s'affiche avant toute modification.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             errorText
             HStack {
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
+                Button("Annuler", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Preview") { preview() }
+                Button("Aperçu") { preview() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
-                    .tint(Theme.brand)
                     .disabled(fileURL == nil || passphrase.isEmpty)
             }
         }
@@ -102,17 +101,17 @@ struct RestoreView: View {
 
     private func previewView(plan: ImportPlan, payload: VaultArchivePayload) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("\(payload.projectCount) projects · \(payload.environmentCount) environments · \(payload.secretCount) secrets")
+            Text("\(payload.projectCount) projets · \(payload.environmentCount) environnements · \(payload.secretCount) secrets")
                 .font(.subheadline)
-            Text("\(plan.newCount) new · \(plan.unchangedCount) identical · \(plan.conflictCount) with a different value")
+            Text("\(plan.newCount) nouveaux · \(plan.unchangedCount) identiques · \(plan.conflictCount) avec une valeur différente")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
             if plan.conflictCount > 0 {
-                Picker("Duplicates", selection: $strategy) {
-                    Text("Ignore").tag(DuplicateStrategy.ignore)
-                    Text("Overwrite").tag(DuplicateStrategy.overwrite)
-                    Text("Choose").tag(DuplicateStrategy.choose)
+                Picker("Doublons", selection: $strategy) {
+                    Text("Ignorer").tag(DuplicateStrategy.ignore)
+                    Text("Remplacer").tag(DuplicateStrategy.overwrite)
+                    Text("Choisir").tag(DuplicateStrategy.choose)
                 }
                 .pickerStyle(.segmented)
 
@@ -126,10 +125,10 @@ struct RestoreView: View {
                         }
                         Spacer()
                         if strategy == .choose {
-                            Toggle("Overwrite", isOn: binding(for: item.key))
+                            Toggle("Remplacer", isOn: binding(for: item.key))
                                 .toggleStyle(.checkbox)
                         } else {
-                            Text(strategy == .overwrite ? "Will be replaced" : "Kept")
+                            Text(strategy == .overwrite ? "Sera remplacé" : "Conservé")
                                 .font(.caption)
                                 .foregroundStyle(strategy == .overwrite ? .orange : .secondary)
                         }
@@ -137,7 +136,7 @@ struct RestoreView: View {
                 }
                 .frame(height: 180)
             } else {
-                Text("No existing value will be replaced.")
+                Text("Aucune valeur existante ne sera remplacée.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -145,7 +144,7 @@ struct RestoreView: View {
             errorText
             HStack {
                 if preloaded == nil {
-                    Button("Back") {
+                    Button("Retour") {
                         self.payload = nil
                         self.plan = nil
                         chosenKeys = []
@@ -153,14 +152,13 @@ struct RestoreView: View {
                     }
                 }
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
+                Button("Annuler", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Restore") {
+                Button("Restaurer") {
                     if overwriteKeys.isEmpty { apply() } else { confirmOverwrite = true }
                 }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.borderedProminent)
-                .tint(Theme.brand)
                 .disabled(plan.items.isEmpty)
             }
         }
@@ -170,27 +168,26 @@ struct RestoreView: View {
 
     private func resultView(_ summary: ArchiveImportSummary) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("Restore complete", systemImage: "checkmark.circle.fill")
+            Label("Restauration terminée", systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
-            Text("\(summary.added) added · \(summary.updated) replaced · \(summary.skipped) kept")
+            Text("\(summary.added) ajoutés · \(summary.updated) remplacés · \(summary.skipped) conservés")
                 .font(.subheadline)
             if summary.projectsCreated > 0 || summary.environmentsCreated > 0 {
-                Text("\(summary.projectsCreated) projects and \(summary.environmentsCreated) environments created")
+                Text("\(summary.projectsCreated) projets et \(summary.environmentsCreated) environnements créés")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             if !summary.failedNames.isEmpty {
-                Text("Not imported (invalid name): \(summary.failedNames.joined(separator: ", "))")
+                Text("Non importés (nom invalide) : \(summary.failedNames.joined(separator: ", "))")
                     .font(.caption)
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Spacer()
-                Button("Done") { dismiss() }
+                Button("Terminé") { dismiss() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
-                    .tint(Theme.brand)
             }
         }
     }
@@ -221,7 +218,7 @@ struct RestoreView: View {
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a KeyVault archive (.keyvault)."
+        panel.message = "Choisissez une archive KeyVault (.keyvault)."
         if panel.runModal() == .OK { fileURL = panel.url }
     }
 
@@ -231,7 +228,7 @@ struct RestoreView: View {
         do {
             let data = try Data(contentsOf: fileURL)
             guard VaultArchive.isArchive(data) else {
-                failure = "This is not a full-vault archive. Single-project backups are restored with `keyvault restore`."
+                failure = "Ce fichier n'est pas une archive de coffre complète."
                 return
             }
             let opened = try VaultArchive.open(data, passphrase: passphrase)
@@ -242,7 +239,7 @@ struct RestoreView: View {
         } catch let error as ArchiveError {
             failure = error.localizedDescription
         } catch {
-            failure = "Could not read the file."
+            failure = "Impossible de lire ce fichier."
         }
     }
 

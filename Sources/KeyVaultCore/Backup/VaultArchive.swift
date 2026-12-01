@@ -109,19 +109,19 @@ public enum ArchiveError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .emptyPassphrase:
-            return "The passphrase cannot be empty."
+            return "Le mot de passe ne peut pas être vide."
         case .notAnArchive:
-            return "This file is not a KeyVault full-vault archive."
+            return "Ce fichier n'est pas une archive complète de KeyVault."
         case .corrupted:
-            return "The archive is truncated or damaged."
+            return "L'archive est tronquée ou endommagée."
         case .unsafeParameters:
-            return "The archive declares key-derivation settings that are out of the accepted range."
+            return "L'archive déclare des paramètres de dérivation de clé hors des limites acceptées."
         case .wrongPassphraseOrTampered:
-            return "Wrong passphrase, or the archive was modified."
+            return "Mot de passe incorrect, ou archive modifiée."
         case .unsupportedSchema(let version):
-            return "This archive uses a newer format (schema \(version)). Update the app to read it."
+            return "Cette archive utilise un format plus récent (schéma \(version)). Mettez l'application à jour pour la lire."
         case .snapshotUnreadable:
-            return "This automatic backup cannot be decrypted with this Mac's vault key, or it was modified."
+            return "Cette sauvegarde automatique ne peut pas être déchiffrée avec la clé du coffre de ce Mac, ou elle a été modifiée."
         }
     }
 }

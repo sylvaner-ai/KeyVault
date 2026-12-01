@@ -10,10 +10,10 @@ struct ExportView: View {
     @Environment(\.dismiss) private var dismiss
 
     private enum Kind: String, CaseIterable, Identifiable {
-        case envFile = "Env (.env)"
-        case txtFile = "Env (.txt)"
-        case projectTxt = "Project (.txt)"
-        case archive = "Vault (encrypted)"
+        case envFile = "Environnement (.env)"
+        case txtFile = "Environnement (.txt)"
+        case projectTxt = "Projet (.txt)"
+        case archive = "Coffre (chiffré)"
         var id: String { rawValue }
     }
 
@@ -27,8 +27,8 @@ struct ExportView: View {
 
     private var passphraseProblem: String? {
         if passphrase.isEmpty { return nil }
-        if passphrase.count < 12 { return "Use at least 12 characters." }
-        if !confirmation.isEmpty && confirmation != passphrase { return "The passphrases do not match." }
+        if passphrase.count < 12 { return "Utilisez au moins 12 caractères." }
+        if !confirmation.isEmpty && confirmation != passphrase { return "Les mots de passe ne correspondent pas." }
         return nil
     }
 
@@ -44,7 +44,7 @@ struct ExportView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Export").font(.headline)
+            Text("Exporter").font(.headline)
 
             if let report {
                 resultView(report)
@@ -80,12 +80,11 @@ struct ExportView: View {
 
             HStack {
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
+                Button("Annuler", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Export…") { export() }
+                Button("Exporter…") { export() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
-                    .tint(Theme.brand)
                     .disabled(!canExport)
             }
         }
@@ -95,35 +94,35 @@ struct ExportView: View {
         VStack(alignment: .leading, spacing: 10) {
             if let project = vault.selectedProject {
                 if kind == .projectTxt {
-                    Text("\(project.name) · \(vault.environments.count) environments")
+                    Text("\(project.name) · \(vault.environments.count) environnements")
                         .font(.subheadline)
                 } else {
-                    Text("\(project.name) · \(vault.selectedEnvironment?.name ?? vault.selectedProject?.activeEnvironment ?? "Default") · \(vault.secrets.count) secrets")
+                    Text("\(project.name) · \(vault.selectedEnvironment?.name ?? vault.selectedProject?.activeEnvironment ?? StandardEnvironment.prod) · \(vault.secrets.count) secrets")
                         .font(.subheadline)
                 }
             } else {
-                Text("Select a project first.").foregroundStyle(.secondary)
+                Text("Sélectionnez d'abord un projet.").foregroundStyle(.secondary)
             }
-            Text("The file contains your secret values in clear text. Delete it once you are done.")
+            Text("Le fichier contient vos valeurs en clair. Supprimez-le dès que vous avez fini.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Toggle("I understand this file is not encrypted", isOn: $confirmedPlaintext)
+            Toggle("Je comprends que ce fichier n'est pas chiffré", isOn: $confirmedPlaintext)
         }
     }
 
     private var archiveSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Every project, environment and secret, encrypted with a passphrase you choose (Argon2id + AES-256-GCM).")
+            Text("Tous les projets, environnements et secrets, chiffrés avec un mot de passe de votre choix (Argon2id + AES-256-GCM).")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            SecureField("Passphrase (12+ characters)", text: $passphrase)
-            SecureField("Repeat the passphrase", text: $confirmation)
+            SecureField("Mot de passe (12 caractères ou plus)", text: $passphrase)
+            SecureField("Répétez le mot de passe", text: $confirmation)
             if let problem = passphraseProblem {
                 Text(problem).font(.caption).foregroundStyle(.orange)
             }
-            Text("Without this passphrase the archive cannot be restored. It is not stored anywhere.")
+            Text("Sans ce mot de passe, l'archive ne peut pas être restaurée. Il n'est enregistré nulle part.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -133,7 +132,7 @@ struct ExportView: View {
 
     private func resultView(_ report: VaultViewModel.ExportReport) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("Export complete", systemImage: "checkmark.circle.fill")
+            Label("Export terminé", systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
             Text("\(report.itemCount) secrets · \(report.detail)")
                 .font(.subheadline)
@@ -144,14 +143,13 @@ struct ExportView: View {
                 .truncationMode(.middle)
                 .textSelection(.enabled)
             HStack {
-                Button("Show in Finder") {
+                Button("Afficher dans le Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([report.destination])
                 }
                 Spacer()
-                Button("Done") { dismiss() }
+                Button("Terminé") { dismiss() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
-                    .tint(Theme.brand)
             }
         }
     }
@@ -165,18 +163,18 @@ struct ExportView: View {
         switch kind {
         case .projectTxt:
             panel.nameFieldStringValue = "\(vault.selectedProject?.name ?? "secrets").txt"
-            panel.message = "Choose where to save the plaintext .txt file."
+            panel.message = "Choisissez où enregistrer le fichier .txt en clair."
         case .envFile, .txtFile:
             let project = vault.selectedProject?.name ?? "secrets"
-            let env = vault.selectedEnvironment?.name ?? vault.selectedProject?.activeEnvironment ?? "Default"
+            let env = vault.selectedEnvironment?.name ?? vault.selectedProject?.activeEnvironment ?? StandardEnvironment.prod
             let ext = kind == .txtFile ? "txt" : "env"
             panel.nameFieldStringValue = "\(project)-\(env).\(ext)"
-            panel.message = "Choose where to save the plaintext .\(ext) file."
+            panel.message = "Choisissez où enregistrer le fichier .\(ext) en clair."
         case .archive:
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyyMMdd-HHmmss"
             panel.nameFieldStringValue = "keyvault-backup-\(formatter.string(from: Date())).keyvault"
-            panel.message = "Choose where to save the encrypted archive."
+            panel.message = "Choisissez où enregistrer l'archive chiffrée."
         }
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
@@ -194,7 +192,7 @@ struct ExportView: View {
                 confirmation = ""
             }
         } catch {
-            failure = "Export failed, nothing was written: \(error.localizedDescription)"
+            failure = "L'export a échoué, rien n'a été écrit : \(error.localizedDescription)"
         }
     }
 }

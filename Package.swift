@@ -30,7 +30,6 @@ let package = Package(
                 .product(name: "SymbolPicker", package: "SymbolPicker"),
             ],
             path: "Sources/KeyVaultApp",
-            exclude: ["Localization"],
             resources: [
                 .process("Resources")
             ],

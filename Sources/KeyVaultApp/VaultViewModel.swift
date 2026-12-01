@@ -9,7 +9,7 @@ final class VaultViewModel {
     var projects: [Project] = []
     var selectedProject: Project?
     var environments: [VaultEnvironment] = []
-    var selectedEnvironment: VaultEnvironment?  // nil = default values
+    var selectedEnvironment: VaultEnvironment?  // Dev ou Prod
     var secrets: [Secret] = []
     var environmentSecretCounts: [String: Int] = [:]
     var secretEnvironmentNames: [String: [String]] = [:]
@@ -69,10 +69,6 @@ final class VaultViewModel {
         set { preferences.recentSecretNames = newValue }
     }
 
-    var environmentColors: [String: Color] {
-        Dictionary(uniqueKeysWithValues: environments.map { ($0.name, Theme.color(hex: $0.color)) })
-    }
-
     var colorScheme: ColorScheme? {
         switch appearanceMode {
         case "light": return .light
@@ -99,12 +95,12 @@ final class VaultViewModel {
             var authError: NSError?
             guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &authError) else {
                 self?.errorMessage = authError?.localizedDescription
-                    ?? "Device authentication is unavailable. Set a login password to unlock the vault."
+                    ?? "L'authentification de l'appareil est indisponible. Définissez un mot de passe de session pour déverrouiller le coffre."
                 return
             }
             do {
                 try await context.evaluatePolicy(.deviceOwnerAuthentication,
-                                                 localizedReason: "Unlock KeyVault")
+                                                 localizedReason: "Déverrouiller KeyVault")
                 self?.performUnlock()
             } catch {
                 let code = (error as NSError).code
@@ -327,7 +323,7 @@ final class VaultViewModel {
     func addEnvironment(name: String, color: String? = nil) {
         renewSession()
         guard let project = selectedProject else {
-            errorMessage = "Select a project before adding an environment."
+            errorMessage = "Sélectionnez un projet avant d'ajouter un environnement."
             return
         }
         do {
@@ -473,41 +469,45 @@ final class VaultViewModel {
         SecretWorkspaceContext(project: project, environmentName: selectedEnvironment?.name)
     }
 
+    /// Ajoute un secret dans l'environnement `environmentName` (par défaut : celui qui est affiché).
+    /// Renvoie `true` si le secret a été enregistré.
+    @discardableResult
     func add(
         name: String,
         value: String,
         description: String?,
-        category: SecretCategory? = nil
-    ) {
+        environmentName: String? = nil
+    ) -> Bool {
         renewSession()
         guard let project = selectedProject else {
-            errorMessage = "Create or select a project before adding a secret."
-            return
+            errorMessage = "Créez ou sélectionnez un projet avant d'ajouter un secret."
+            return false
         }
-        guard selectedEnvironment != nil else {
-            errorMessage = "Select an environment before adding a secret."
-            return
-        }
+        let target = environmentName ?? selectedEnvironment?.name ?? StandardEnvironment.prod
         do {
+            let context = SecretWorkspaceContext(project: project, environmentName: target)
             _ = try workspace.add(name: name, value: value, description: description,
-                                  category: category, context: makeContext(project), accessSource: .app)
+                                  context: context, accessSource: .app)
             reloadSecrets()
             reloadDashboardSummaries()
             reloadActivity()
+            return true
         } catch {
             errorMessage = error.localizedDescription
+            return false
         }
     }
 
-    /// Import parsed `.env` pairs into an existing project + environment via the
-    /// shared core routine. Existing secrets are skipped unless `overwrite` is set.
+    /// Importe des paires `.env` : chaque nom va dans l'environnement que son nom désigne
+    /// (Dev pour sandbox, dev, test… ; Prod sinon). Seuls les noms de `overwriteNames`
+    /// remplacent une valeur existante.
     @discardableResult
     func importEnv(pairs: [(name: String, value: String)], projectId: String,
-                   environmentName: String, overwrite: Bool) -> ImportSummary? {
+                   overwriteNames: Set<String> = []) -> ImportSummary? {
         renewSession()
         do {
-            let summary = try Vault.shared.importEnv(pairs: pairs, projectId: projectId,
-                                                     environmentName: environmentName, overwrite: overwrite)
+            let summary = try Vault.shared.importEnvAutoAssigning(
+                pairs: pairs, projectId: projectId, overwriteNames: overwriteNames)
             reloadSecrets()
             reloadDashboardSummaries()
             return summary
@@ -517,31 +517,11 @@ final class VaultViewModel {
         }
     }
 
-    /// Same as `importEnv(... overwrite:)` but replaces only the named secrets.
-    @discardableResult
-    func importEnv(pairs: [(name: String, value: String)], projectId: String,
-                   environmentName: String, overwriteNames: Set<String>) -> ImportSummary? {
+    /// Aperçu d'un import dans un projet existant. N'écrit rien.
+    func planEnvImport(pairs: [(name: String, value: String)], projectId: String) -> ImportPlan? {
         renewSession()
         do {
-            let summary = try Vault.shared.importEnv(pairs: pairs, projectId: projectId,
-                                                     environmentName: environmentName,
-                                                     overwriteNames: overwriteNames)
-            reloadSecrets()
-            reloadDashboardSummaries()
-            return summary
-        } catch {
-            errorMessage = error.localizedDescription
-            return nil
-        }
-    }
-
-    /// Preview of a `.env` import into an existing project. Writes nothing.
-    func planEnvImport(pairs: [(name: String, value: String)], projectId: String,
-                       environmentName: String) -> ImportPlan? {
-        renewSession()
-        do {
-            return try Vault.shared.planEnvImport(pairs: pairs, projectId: projectId,
-                                                  environmentName: environmentName)
+            return try Vault.shared.planEnvImportAutoAssigning(pairs: pairs, projectId: projectId)
         } catch {
             errorMessage = error.localizedDescription
             return nil
@@ -573,20 +553,16 @@ final class VaultViewModel {
         }
     }
 
-    /// Create a project from parsed `.env` pairs. A non-Default environment name
-    /// renames the auto-created Default rather than leaving an empty one behind.
+    /// Crée un projet puis y importe les paires, réparties entre Dev et Prod d'après leurs noms.
     @discardableResult
-    func createProjectFromEnv(name: String, environmentName: String, linkPath: String?,
-                              pairs: [(name: String, value: String)], overwrite: Bool) -> ImportSummary? {
+    func createProjectFromEnv(name: String, pairs: [(name: String, value: String)]) -> ImportSummary? {
         renewSession()
         do {
-            let result = try Vault.shared.createProjectFromEnv(
-                name: name, environmentName: environmentName, linkPath: linkPath,
-                pairs: pairs, overwrite: overwrite)
-            projects.append(result.project)
-            selectProject(result.project)
-            reloadDashboardSummaries()
-            return result.summary
+            let project = try Vault.shared.addProject(name: name, icon: "folder")
+            let summary = try Vault.shared.importEnvAutoAssigning(pairs: pairs, projectId: project.id)
+            projects.append(project)
+            selectProject(project)
+            return summary
         } catch {
             errorMessage = error.localizedDescription
             return nil
@@ -596,8 +572,7 @@ final class VaultViewModel {
     func update(
         name: String,
         value: String,
-        description: String?,
-        category: SecretCategory
+        description: String?
     ) {
         renewSession()
         guard let project = selectedProject else { return }
@@ -605,7 +580,6 @@ final class VaultViewModel {
             let desc = description.flatMap { $0.isEmpty ? nil : $0 }
             try Vault.shared.setDescription(name: name, description: desc, projectId: project.id)
             _ = try workspace.set(name: name, value: value, context: makeContext(project), accessSource: .app)
-            try Vault.shared.setSecretCategory(name: name, category: category, projectId: project.id)
             reloadSecrets()
             reloadDashboardSummaries()
             reloadActivity()
@@ -622,19 +596,6 @@ final class VaultViewModel {
             secrets.removeAll { $0.id == secret.id }
             reloadDashboardSummaries()
             reloadActivity()
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    func linkProject(_ project: Project, path: String?) {
-        renewSession()
-        do {
-            try Vault.shared.linkProject(id: project.id, path: path)
-            let updated = Project(id: project.id, name: project.name, path: path,
-                                  activeEnvironment: project.activeEnvironment, icon: project.icon)
-            if let idx = projects.firstIndex(where: { $0.id == project.id }) { projects[idx] = updated }
-            if selectedProject?.id == project.id { selectedProject = updated }
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -708,7 +669,7 @@ final class VaultViewModel {
         try AtomicFileWriter.write(result.data, to: url)
         return ExportReport(
             destination: url, itemCount: result.count,
-            detail: "\(project.name) · \(environmentName ?? "Default") · plaintext .\(format.fileExtension)"
+            detail: "\(project.name) · \(environmentName ?? StandardEnvironment.prod) · texte brut .\(format.fileExtension)"
         )
     }
 
@@ -720,7 +681,7 @@ final class VaultViewModel {
         try AtomicFileWriter.write(result.data, to: url)
         return ExportReport(
             destination: url, itemCount: result.count,
-            detail: "\(project.name) · \(result.environmentCount) environments · plaintext .txt"
+            detail: "\(project.name) · \(result.environmentCount) environnements · texte brut .txt"
         )
     }
 
@@ -732,7 +693,7 @@ final class VaultViewModel {
         let summary = result.summary
         return ExportReport(
             destination: url, itemCount: summary.secretCount,
-            detail: "\(summary.projectCount) projects · \(summary.environmentCount) environments · encrypted archive"
+            detail: "\(summary.projectCount) projets · \(summary.environmentCount) environnements · archive chiffrée"
         )
     }
 
