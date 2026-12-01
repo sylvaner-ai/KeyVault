@@ -1,3 +1,5 @@
+import Foundation
+
 /// File flavour written by an environment export.
 public enum EnvExportFormat: String, CaseIterable, Sendable {
     /// `NAME="value"` lines, always quoted (a `.env` file).
