@@ -7,7 +7,6 @@ import SymbolPicker
 
 struct SettingsView: View {
     @Environment(VaultViewModel.self) private var vault
-    @Environment(SoftwareUpdater.self) private var softwareUpdater
     @State private var projectSearchText = ""
     /// What fills the main area. Secrets is the project's landing view; project
     /// Settings and the (vault-wide) Activity log replace it as full panes with a
@@ -85,6 +84,16 @@ struct SettingsView: View {
             }
         }
         .tint(Theme.brand)
+        .background {
+            if !vault.isLocked {
+                // ⌘L locks the vault.
+                Button("") { vault.lock() }
+                    .keyboardShortcut("l", modifiers: .command)
+                    .frame(width: 0, height: 0)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
+        }
         .preferredColorScheme(vault.colorScheme)
         .onAppear {
             if vault.isLocked { vault.unlock() }
@@ -108,7 +117,7 @@ struct SettingsView: View {
             case .addSecret:
                 AddSecretView().environment(vault)
             case .appSettings:
-                AppSettingsView().environment(vault).environment(softwareUpdater)
+                AppSettingsView().environment(vault)
             case .editSecret(let secret):
                 EditSecretView(secret: secret).environment(vault)
             case .moveSecret(let secret):
@@ -272,7 +281,7 @@ struct SettingsView: View {
         return VStack(alignment: compact ? .center : .leading, spacing: 0) {
             HStack(spacing: 8) {
                 if !compact {
-                    Text("Lokalite")
+                    Text("KeyVault")
                         .font(Theme.mono(20, .semibold))
                         .foregroundStyle(Theme.text)
                     DevBadge()
@@ -348,27 +357,33 @@ struct SettingsView: View {
             .padding(.bottom, 8)
 
             ScrollView {
-                LazyVStack(spacing: compact ? 4 : 5) {
-                    ForEach(compact ? vault.projects : filteredProjects) { project in
-                        DashboardProjectRow(
-                            project: project,
-                            isSelected: pane != .activity && vault.selectedProject?.id == project.id,
-                            compact: compact,
-                            onSelect: {
-                                pane = .secrets
-                                vault.selectProject(project)
-                            }
-                        )
-                        .contextMenu {
-                            Button("Import from .env…") {
-                                pane = .secrets
-                                vault.selectProject(project)
-                                beginImportFromEnv(mode: .existingProject(project))
+                VStack(spacing: 0) {
+                    LazyVStack(spacing: compact ? 4 : 5) {
+                        ForEach(compact ? vault.projects : filteredProjects) { project in
+                            DashboardProjectRow(
+                                project: project,
+                                isSelected: pane != .activity && vault.selectedProject?.id == project.id,
+                                compact: compact,
+                                onSelect: {
+                                    pane = .secrets
+                                    vault.selectProject(project)
+                                }
+                            )
+                            .contextMenu {
+                                Button("Import from .env…") {
+                                    pane = .secrets
+                                    vault.selectProject(project)
+                                    beginImportFromEnv(mode: .existingProject(project))
+                                }
                             }
                         }
                     }
+                    .padding(.horizontal, compact ? 0 : 10)
+
+                    if !compact && !projectSearchText.isEmpty {
+                        secretSearchResults
+                    }
                 }
-                .padding(.horizontal, compact ? 0 : 10)
             }
 
             Spacer()
@@ -410,6 +425,44 @@ struct SettingsView: View {
         }
         .frame(maxWidth: .infinity)
         .background(Theme.sidebarBackground)
+    }
+
+    /// Secrets in any project that match the sidebar search (names and metadata only).
+    @ViewBuilder
+    private var secretSearchResults: some View {
+        let hits = vault.searchSecrets(projectSearchText)
+        if !hits.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Secrets")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Theme.textMuted)
+                    .textCase(.uppercase)
+                    .padding(.horizontal, 10)
+                    .padding(.top, 10)
+                ForEach(hits) { hit in
+                    Button {
+                        if let project = vault.projects.first(where: { $0.id == hit.projectId }) {
+                            pane = .secrets
+                            vault.selectProject(project)
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(hit.name)
+                                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                .foregroundStyle(Theme.text)
+                            Text("\(hit.projectName) · \(hit.environments.joined(separator: ", "))")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Theme.textMuted)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                    }
+                    .buttonStyle(RowButtonStyle(isSelected: false))
+                }
+            }
+        }
     }
 
     private func activityButton(compact: Bool) -> some View {
@@ -518,7 +571,7 @@ struct SettingsView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 9) {
-                        Text(vault.selectedProject?.name ?? "Lokalite")
+                        Text(vault.selectedProject?.name ?? "KeyVault")
                             .font(.system(size: 25, weight: .semibold))
                             .foregroundStyle(Theme.text)
                         if vault.selectedProject?.path != nil {
@@ -592,7 +645,7 @@ struct SettingsView: View {
             LokaliteLogo(size: 104)
 
             VStack(spacing: 8) {
-                Text("Welcome to Lokalite")
+                Text("Welcome to KeyVault")
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(Theme.text)
                 Text("Create a project to start storing secrets by environment.")

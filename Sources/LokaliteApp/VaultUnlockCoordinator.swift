@@ -38,7 +38,7 @@ final class VaultUnlockCoordinator {
         // A nil agent means the human CLI (ADR 0018): unlock prompts for every
         // caller, and detection only supplies the agent label.
         let who = agent.map { "“\($0)”" } ?? "the lokalite CLI"
-        let reason = "unlock the Lokalite vault for \(who)"
+        let reason = "unlock the KeyVault vault for \(who)"
         let semaphore = DispatchSemaphore(value: 0)
         var approved = false
         context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, _ in

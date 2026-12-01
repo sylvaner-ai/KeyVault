@@ -5,7 +5,6 @@ import LokaliteCore
 
 struct AppSettingsView: View {
     @Environment(VaultViewModel.self) private var vault
-    @Environment(SoftwareUpdater.self) private var softwareUpdater
     @Environment(\.dismiss) private var dismiss
     @State private var sessionTimeoutSeconds: Double = 300
     @State private var clipboardClearSeconds: Double = 30
@@ -53,7 +52,7 @@ struct AppSettingsView: View {
                     }
 
                     if sessionTimeoutSeconds == 0 {
-                        Text("Never keeps the vault unlocked while Lokalite is running, so agent and CLI access stay available without a prompt.")
+                        Text("Never keeps the vault unlocked while KeyVault is running, so agent and CLI access stay available without a prompt.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -112,21 +111,8 @@ struct AppSettingsView: View {
                     }
                 }
 
-                Section("Updates") {
+                Section("About") {
                     LabeledContent("Version", value: appVersion)
-
-                    if softwareUpdater.isAvailable {
-                        Button {
-                            softwareUpdater.checkForUpdates()
-                            dismiss()
-                        } label: {
-                            Label("Check for Updates…", systemImage: "arrow.down.circle")
-                        }
-                    } else {
-                        Text("Updates are available in signed release builds.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
                 }
             }
             .formStyle(.grouped)

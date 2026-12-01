@@ -7,7 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **Sparkle and in-app updates.** The app no longer embeds the Sparkle framework, no longer contacts any update server, and has no "Check for Updates…" item. `SUFeedURL`, `SUPublicEDKey`, the embedded framework signing, `appcast.xml` and the `SPARKLE_ED_PRIVATE_KEY` secret are gone from the build, the release workflow and the docs. Settings now shows the version under "About".
+
+### Changed
+- The app is now named **KeyVault** in its windows, menus, prompts and bundle name. The `lokalite` command, the vault location (`Application Support/Lokalite`), the Keychain item, the bundle identifier and the build product names are unchanged, so existing installs keep working.
+- README rewritten in French for KeyVault (install from source, first steps, export, import, backups, security, limits). The detailed CLI, MCP and secret-reference documentation moved to `docs/lokalite-reference.md`.
+- End-to-end tests for the critical flows (`.env` round trip, full backup to disk and restore into another vault, automatic backup recovery, legacy `0x02` backups, command-line flags).
+
 ### Added
+- **French interface.** The app follows the system language: French strings ship in `Localization/fr.lproj` and are copied into the app bundle by `scripts/build-app.sh` and the release workflow (`CFBundleLocalizations` en/fr). Text that is built in code (some error messages, CLI output) stays in English.
+- **Global search.** Typing in the sidebar search now also lists matching secrets from every project (name, description, category, project, environment). Values are never searched or shown. The secrets list filter also matches environment names.
+- **Shortcuts:** ⌘L locks the vault and ⇧⌘C copies the selected secret (existing: ⌘K search projects, ⌘F search secrets, ⌘N new secret, ⇧⌘E export).
 - **Automatic backups.** Before any destructive change (deleting a secret, environment or project, editing or replacing a value, moving a secret, overwriting during import or restore) the vault is saved as an encrypted snapshot in `Application Support/Lokalite/Backups`. Snapshots use the vault key (AES-256-GCM), stay on the Mac, and are skipped when nothing changed since the last one. The last 10 are kept by default (1 to 50 in Settings → Backups). If a snapshot cannot be written, the change is refused. Restore a version from Settings → Backups, or with `lokalite snapshots list|create|restore|config`.
 - **Import preview.** Importing a `.env` into an existing project now shows each key as New, Identical or Differs before anything is written. Duplicates can be ignored, overwritten, or chosen one by one, and overwriting asks for confirmation.
 - **Restore from archive** in the app (the sidebar's New menu and the welcome screen): choose a full-vault archive, enter its passphrase, review what is new, identical or different, then restore. Existing values are replaced only if you choose. Also usable after reinstalling or moving to a new Mac.

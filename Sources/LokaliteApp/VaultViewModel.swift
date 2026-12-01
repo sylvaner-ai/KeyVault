@@ -104,7 +104,7 @@ final class VaultViewModel {
             }
             do {
                 try await context.evaluatePolicy(.deviceOwnerAuthentication,
-                                                 localizedReason: "Unlock Lokalite vault")
+                                                 localizedReason: "Unlock KeyVault")
                 self?.performUnlock()
             } catch {
                 let code = (error as NSError).code
@@ -652,6 +652,14 @@ final class VaultViewModel {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    // MARK: - Global search
+
+    /// Secrets matching `query` in any project (names and metadata only).
+    func searchSecrets(_ query: String) -> [SecretSearchHit] {
+        guard !isLocked else { return [] }
+        return (try? Vault.shared.searchSecrets(query: query)) ?? []
     }
 
     // MARK: - Automatic backups
