@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The app is now named **KeyVault** in its windows, menus, prompts and bundle name. The `lokalite` command, the vault location (`Application Support/Lokalite`), the Keychain item, the bundle identifier and the build product names are unchanged, so existing installs keep working.
+- README rewritten in French for KeyVault (install from source, first steps, export, import, backups, security, limits). The detailed CLI, MCP and secret-reference documentation moved to `docs/lokalite-reference.md`.
+- End-to-end tests for the critical flows (`.env` round trip, full backup to disk and restore into another vault, automatic backup recovery, legacy `0x02` backups, command-line flags).
+
 ### Added
 - **French interface.** The app follows the system language: French strings ship in `Localization/fr.lproj` and are copied into the app bundle by `scripts/build-app.sh` and the release workflow (`CFBundleLocalizations` en/fr). Text that is built in code (some error messages, CLI output) stays in English.
 - **Global search.** Typing in the sidebar search now also lists matching secrets from every project (name, description, category, project, environment). Values are never searched or shown. The secrets list filter also matches environment names.

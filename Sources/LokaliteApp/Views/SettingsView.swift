@@ -282,7 +282,7 @@ struct SettingsView: View {
         return VStack(alignment: compact ? .center : .leading, spacing: 0) {
             HStack(spacing: 8) {
                 if !compact {
-                    Text("Lokalite")
+                    Text("KeyVault")
                         .font(Theme.mono(20, .semibold))
                         .foregroundStyle(Theme.text)
                     DevBadge()
@@ -572,7 +572,7 @@ struct SettingsView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 9) {
-                        Text(vault.selectedProject?.name ?? "Lokalite")
+                        Text(vault.selectedProject?.name ?? "KeyVault")
                             .font(.system(size: 25, weight: .semibold))
                             .foregroundStyle(Theme.text)
                         if vault.selectedProject?.path != nil {
@@ -646,7 +646,7 @@ struct SettingsView: View {
             LokaliteLogo(size: 104)
 
             VStack(spacing: 8) {
-                Text("Welcome to Lokalite")
+                Text("Welcome to KeyVault")
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(Theme.text)
                 Text("Create a project to start storing secrets by environment.")

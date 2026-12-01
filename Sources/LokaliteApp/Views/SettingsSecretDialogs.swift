@@ -53,7 +53,7 @@ struct AppSettingsView: View {
                     }
 
                     if sessionTimeoutSeconds == 0 {
-                        Text("Never keeps the vault unlocked while Lokalite is running, so agent and CLI access stay available without a prompt.")
+                        Text("Never keeps the vault unlocked while KeyVault is running, so agent and CLI access stay available without a prompt.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }

@@ -104,7 +104,7 @@ final class VaultViewModel {
             }
             do {
                 try await context.evaluatePolicy(.deviceOwnerAuthentication,
-                                                 localizedReason: "Unlock Lokalite vault")
+                                                 localizedReason: "Unlock KeyVault")
                 self?.performUnlock()
             } catch {
                 let code = (error as NSError).code

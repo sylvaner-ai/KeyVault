@@ -276,7 +276,7 @@ struct LokaliteLogo: View {
             .frame(width: size, height: size)
             // Transparent artwork: no tile. A faint halo echoes the green rim and eye.
             .shadow(color: glows ? Theme.glow.opacity(0.35) : .clear, radius: size * 0.12)
-            .accessibilityLabel("Lokalite")
+            .accessibilityLabel("KeyVault")
     }
 
     private static let image: NSImage = {

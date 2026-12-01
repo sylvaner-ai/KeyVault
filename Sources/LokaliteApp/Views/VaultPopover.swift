@@ -399,7 +399,7 @@ struct VaultPopover: View {
             Button {
                 openManageWindow()
             } label: {
-                Text("Open Lokalite")
+                Text("Open KeyVault")
                     .font(.system(size: 13, weight: .medium))
                     .frame(minHeight: 24)
             }

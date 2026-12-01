@@ -1,4 +1,4 @@
-/* Traductions françaises de KeyVault / Lokalite. Les clés sont les textes anglais. */
+/* Traductions françaises de KeyVault. Les clés sont les textes anglais. */
 
 "Cancel" = "Annuler";
 "Add" = "Ajouter";
@@ -128,13 +128,13 @@
 "Project settings: name, icon, linked folder, and deletion" = "Réglages du projet : nom, icône, dossier lié et suppression";
 "Vault locked" = "Coffre verrouillé";
 "Unlock" = "Déverrouiller";
-"Welcome to Lokalite" = "Bienvenue dans Lokalite";
+"Welcome to KeyVault" = "Bienvenue dans KeyVault";
 "Create a project to start storing secrets by environment." = "Créez un projet pour ranger vos secrets par environnement.";
 "Create your first project" = "Créer votre premier projet";
 "Import from .env" = "Importer depuis un .env";
 "Pick an existing .env file (or its folder) to create a project from it" = "Choisissez un fichier .env (ou son dossier) pour créer un projet";
 "Dismiss error" = "Fermer l'erreur";
-"Open Lokalite" = "Ouvrir Lokalite";
+"Open KeyVault" = "Ouvrir KeyVault";
 "Lock" = "Verrouiller";
 "Active environment — what terminals and agents resolve" = "Environnement actif — celui que les terminaux et les agents utilisent";
 "Copy all secrets in this view as a .env file" = "Copier tous les secrets de cette vue au format .env";
@@ -153,7 +153,7 @@
 "15 minutes" = "15 minutes";
 "1 hour" = "1 heure";
 "Never" = "Jamais";
-"Never keeps the vault unlocked while Lokalite is running, so agent and CLI access stay available without a prompt." = "« Jamais » garde le coffre déverrouillé tant que Lokalite fonctionne : les agents et la CLI y accèdent sans demande.";
+"Never keeps the vault unlocked while KeyVault is running, so agent and CLI access stay available without a prompt." = "« Jamais » garde le coffre déverrouillé tant que KeyVault fonctionne : les agents et la CLI y accèdent sans demande.";
 "Clear Clipboard" = "Effacer le presse-papiers";
 "15 seconds" = "15 secondes";
 "30 seconds" = "30 secondes";

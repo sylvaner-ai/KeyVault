@@ -20,7 +20,7 @@ struct LokaliteApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Window("Lokalite", id: "settings") {
+        Window("KeyVault", id: "settings") {
             SettingsView()
                 .environment(appDelegate.vault)
                 .environment(appDelegate.softwareUpdater)
@@ -200,7 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 menu.addItem(checkForUpdates)
                 menu.addItem(.separator())
             }
-            menu.addItem(NSMenuItem(title: "Quit Lokalite",
+            menu.addItem(NSMenuItem(title: "Quit KeyVault",
                                     action: #selector(NSApplication.terminate(_:)),
                                     keyEquivalent: "q"))
             NSMenu.popUpContextMenu(menu, with: event, for: contentView)

@@ -119,9 +119,9 @@ jobs:
           <plist version="1.0">
           <dict>
             <key>CFBundleName</key>
-            <string>Lokalite</string>
+            <string>KeyVault</string>
             <key>CFBundleDisplayName</key>
-            <string>Lokalite</string>
+            <string>KeyVault</string>
             <key>CFBundleExecutable</key>
             <string>LokaliteApp</string>
             <key>CFBundleIdentifier</key>
