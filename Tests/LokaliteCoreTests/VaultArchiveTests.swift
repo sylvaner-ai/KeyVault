@@ -131,8 +131,9 @@ final class VaultArchiveVaultTests: XCTestCase {
         try populate(vault)
 
         let result = try vault.exportArchive(passphrase: "pw")
-        XCTAssertEqual(result.summary.projectCount, 2)
-        XCTAssertEqual(result.summary.environmentCount, 3)
+        // A fresh vault already holds the migration-seeded "Default" project and its environment.
+        XCTAssertEqual(result.summary.projectCount, 3)
+        XCTAssertEqual(result.summary.environmentCount, 4)
         XCTAssertEqual(result.summary.secretCount, 3)
         XCTAssertEqual(result.summary.skippedNames, ["app/LOCKED"])
 
