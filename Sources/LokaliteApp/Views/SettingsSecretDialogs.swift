@@ -5,7 +5,6 @@ import LokaliteCore
 
 struct AppSettingsView: View {
     @Environment(VaultViewModel.self) private var vault
-    @Environment(SoftwareUpdater.self) private var softwareUpdater
     @Environment(\.dismiss) private var dismiss
     @State private var sessionTimeoutSeconds: Double = 300
     @State private var clipboardClearSeconds: Double = 30
@@ -112,21 +111,8 @@ struct AppSettingsView: View {
                     }
                 }
 
-                Section("Updates") {
+                Section("About") {
                     LabeledContent("Version", value: appVersion)
-
-                    if softwareUpdater.isAvailable {
-                        Button {
-                            softwareUpdater.checkForUpdates()
-                            dismiss()
-                        } label: {
-                            Label("Check for Updates…", systemImage: "arrow.down.circle")
-                        }
-                    } else {
-                        Text("Updates are available in signed release builds.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
                 }
             }
             .formStyle(.grouped)

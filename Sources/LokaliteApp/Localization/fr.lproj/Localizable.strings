@@ -165,10 +165,8 @@
 "Back Up Now" = "Sauvegarder maintenant";
 "No backup yet." = "Aucune sauvegarde pour l'instant.";
 "Restore…" = "Restaurer…";
-"Updates" = "Mises à jour";
+"About" = "À propos";
 "Version" = "Version";
-"Check for Updates…" = "Rechercher des mises à jour…";
-"Updates are available in signed release builds." = "Les mises à jour sont disponibles dans les versions signées.";
 "Use your secrets from any terminal without writing them to disk." = "Utilisez vos secrets depuis n'importe quel terminal sans les écrire sur le disque.";
 "Quick start" = "Démarrage rapide";
 "Install with Homebrew" = "Installer avec Homebrew";

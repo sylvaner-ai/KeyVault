@@ -7,7 +7,6 @@ import SymbolPicker
 
 struct SettingsView: View {
     @Environment(VaultViewModel.self) private var vault
-    @Environment(SoftwareUpdater.self) private var softwareUpdater
     @State private var projectSearchText = ""
     /// What fills the main area. Secrets is the project's landing view; project
     /// Settings and the (vault-wide) Activity log replace it as full panes with a
@@ -118,7 +117,7 @@ struct SettingsView: View {
             case .addSecret:
                 AddSecretView().environment(vault)
             case .appSettings:
-                AppSettingsView().environment(vault).environment(softwareUpdater)
+                AppSettingsView().environment(vault)
             case .editSecret(let secret):
                 EditSecretView(secret: secret).environment(vault)
             case .moveSecret(let secret):

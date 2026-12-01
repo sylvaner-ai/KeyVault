@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **Sparkle and in-app updates.** The app no longer embeds the Sparkle framework, no longer contacts any update server, and has no "Check for Updates…" item. `SUFeedURL`, `SUPublicEDKey`, the embedded framework signing, `appcast.xml` and the `SPARKLE_ED_PRIVATE_KEY` secret are gone from the build, the release workflow and the docs. Settings now shows the version under "About".
+
 ### Changed
 - The app is now named **KeyVault** in its windows, menus, prompts and bundle name. The `lokalite` command, the vault location (`Application Support/Lokalite`), the Keychain item, the bundle identifier and the build product names are unchanged, so existing installs keep working.
 - README rewritten in French for KeyVault (install from source, first steps, export, import, backups, security, limits). The detailed CLI, MCP and secret-reference documentation moved to `docs/lokalite-reference.md`.

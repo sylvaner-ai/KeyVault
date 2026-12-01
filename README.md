@@ -127,11 +127,10 @@ Pour **changer de Mac**, utilisez l'archive à mot de passe (`backup --all`), pa
   et la sortie de la CLI restent en anglais. Le français n'apparaît que dans l'application empaquetée (`scripts/build-app.sh`).
 - **Pas de partage en ligne** : aucune fonction de partage par lien. Pour transmettre des secrets, exportez une archive chiffrée
   et communiquez le mot de passe par un autre canal.
-- **Mises à jour** : le canal de mise à jour intégré (Sparkle) et le workflow de release pointent encore vers le projet amont.
-  Avant de publier des versions de ce fork, remplacez `SUFeedURL`, `SUPublicEDKey` et les secrets de signature
-  (voir `AGENTS.md`).
+- **Pas de mise à jour automatique** : l'app ne contacte aucun serveur. Pour passer à une version plus récente,
+  recompilez ou réinstallez. Le workflow de release et les formules Homebrew du dépôt visent encore le projet amont.
 
 ## Licence
 
 MIT, voir [`LICENSE`](LICENSE). Copyright © 2023 Ruben González Alonso. Dépendances : GRDB (MIT), swift-argument-parser (Apache-2.0),
-phc-winner-argon2 (CC0 / Apache-2.0), SymbolPicker (MIT), Sparkle (MIT et licences permissives).
+phc-winner-argon2 (CC0 / Apache-2.0), SymbolPicker (MIT).
