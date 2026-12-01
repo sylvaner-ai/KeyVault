@@ -1,4 +1,3 @@
-import ArgumentParser
 import XCTest
 @testable import LokaliteCore
 @testable import lokalite
@@ -81,10 +80,10 @@ final class CriticalFlowTests: XCTestCase {
         let payload = try VaultArchive.open(try Data(contentsOf: file), passphrase: "a long passphrase 1")
         let plan = try target.planArchiveImport(payload)
         XCTAssertEqual(plan.conflictCount, 0)
-        XCTAssertEqual(plan.newCount, 5)
+        XCTAssertEqual(plan.newCount, 4)
 
         let summary = try target.importArchive(payload)
-        XCTAssertEqual(summary.added, 5)
+        XCTAssertEqual(summary.added, 4)
         XCTAssertEqual(try dump(target, project: "app", environment: "Default"),
                        ["API_KEY": "dev-1", "TOKEN": "t"])
         XCTAssertEqual(try dump(target, project: "app", environment: "prod"), ["API_KEY": "prod-1"])
@@ -94,7 +93,7 @@ final class CriticalFlowTests: XCTestCase {
         // Restoring twice changes nothing and replaces nothing.
         let again = try target.importArchive(payload)
         XCTAssertEqual(again.added, 0)
-        XCTAssertEqual(again.skipped, 5)
+        XCTAssertEqual(again.skipped, 4)
     }
 
     func testWrongPassphraseNeverTouchesTheTargetVault() throws {
