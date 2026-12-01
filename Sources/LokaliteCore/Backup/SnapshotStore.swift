@@ -77,8 +77,8 @@ public final class SnapshotStore {
         try AtomicFileWriter.write(data, to: url)
 
         prune(retention: retention)
-        // Read it back from the file name so the result matches what `list()` returns.
-        return Self.info(for: url)
+        // Return what `list()` reports (same URL spelling, for example /private/var vs /var).
+        return list().first { $0.fileName == name }
             ?? SnapshotInfo(fileName: name, url: url, createdAt: now, reason: slug, sizeBytes: data.count)
     }
 
