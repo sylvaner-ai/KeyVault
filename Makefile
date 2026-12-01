@@ -1,4 +1,4 @@
-.PHONY: run build test install release
+.PHONY: run build test app
 
 run:
 	swift run LokaliteApp
@@ -9,9 +9,5 @@ build:
 test:
 	swift test
 
-install:
-	swift build -c release
-	.build/release/lokalite install
-
-release:
-	@scripts/release.sh $(BUMP)
+app:
+	scripts/build-app.sh

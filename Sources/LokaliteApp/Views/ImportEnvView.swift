@@ -99,7 +99,7 @@ struct ImportEnvView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(isCreate ? "Import .env — new project" : "Import .env")
+                Text(isCreate ? "Import keys — new project" : "Import keys")
                     .font(.headline)
                 Text(request.envURL.path)
                     .font(.caption)

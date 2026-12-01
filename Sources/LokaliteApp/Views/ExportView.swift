@@ -2,15 +2,16 @@ import AppKit
 import SwiftUI
 import LokaliteCore
 
-/// Export sheet: the selected environment as a plaintext `.env`, or the whole
-/// vault as a passphrase-encrypted archive. The result screen states where the
-/// file went, how many items it holds, and what was left out.
+/// Export sheet: the selected environment as a plaintext `.env` or `.txt`, or the
+/// whole vault as a passphrase-encrypted archive. The result screen states where
+/// the file went and how many items it holds.
 struct ExportView: View {
     @Environment(VaultViewModel.self) private var vault
     @Environment(\.dismiss) private var dismiss
 
     private enum Kind: String, CaseIterable, Identifiable {
         case envFile = "Environment (.env)"
+        case txtFile = "Environment (.txt)"
         case archive = "Whole vault (encrypted)"
         var id: String { rawValue }
     }
@@ -33,7 +34,7 @@ struct ExportView: View {
     private var canExport: Bool {
         guard !isWorking else { return false }
         switch kind {
-        case .envFile:
+        case .envFile, .txtFile:
             return vault.selectedProject != nil && confirmedPlaintext
         case .archive:
             return passphrase.count >= 12 && passphrase == confirmation
@@ -51,7 +52,7 @@ struct ExportView: View {
             }
         }
         .padding(20)
-        .frame(width: 460)
+        .frame(width: 540)
     }
 
     // MARK: Form
@@ -65,7 +66,7 @@ struct ExportView: View {
             .labelsHidden()
 
             switch kind {
-            case .envFile: envSection
+            case .envFile, .txtFile: envSection
             case .archive: archiveSection
             }
 
@@ -97,7 +98,7 @@ struct ExportView: View {
             } else {
                 Text("Select a project first.").foregroundStyle(.secondary)
             }
-            Text("The file contains your secret values in clear text. Delete it once you are done. Secrets that require approval are not included.")
+            Text("The file contains your secret values in clear text. Delete it once you are done.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -107,7 +108,7 @@ struct ExportView: View {
 
     private var archiveSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Every project, environment and secret, encrypted with a passphrase you choose (Argon2id + AES-256-GCM). Secrets that require approval are not included.")
+            Text("Every project, environment and secret, encrypted with a passphrase you choose (Argon2id + AES-256-GCM).")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -136,17 +137,6 @@ struct ExportView: View {
                 .lineLimit(2)
                 .truncationMode(.middle)
                 .textSelection(.enabled)
-            if !report.skippedNames.isEmpty {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(report.skippedNames.count) secrets left out (approval required):")
-                        .font(.caption.weight(.medium))
-                    Text(report.skippedNames.joined(separator: ", "))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .foregroundStyle(.orange)
-            }
             HStack {
                 Button("Show in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([report.destination])
@@ -167,11 +157,12 @@ struct ExportView: View {
         let panel = NSSavePanel()
         panel.canCreateDirectories = true
         switch kind {
-        case .envFile:
+        case .envFile, .txtFile:
             let project = vault.selectedProject?.name ?? "secrets"
             let env = vault.selectedEnvironment?.name ?? vault.selectedProject?.activeEnvironment ?? "Default"
-            panel.nameFieldStringValue = "\(project)-\(env).env"
-            panel.message = "Choose where to save the plaintext .env file."
+            let ext = kind == .txtFile ? "txt" : "env"
+            panel.nameFieldStringValue = "\(project)-\(env).\(ext)"
+            panel.message = "Choose where to save the plaintext .\(ext) file."
         case .archive:
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyyMMdd-HHmmss"
@@ -184,8 +175,8 @@ struct ExportView: View {
         defer { isWorking = false }
         do {
             switch kind {
-            case .envFile:
-                report = try vault.exportSelectedEnvironment(to: url)
+            case .envFile, .txtFile:
+                report = try vault.exportSelectedEnvironment(to: url, format: kind == .txtFile ? .txt : .env)
             case .archive:
                 report = try vault.exportFullArchive(passphrase: passphrase, to: url)
                 passphrase = ""

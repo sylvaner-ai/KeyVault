@@ -216,7 +216,7 @@ struct VaultPopover: View {
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(.tertiary)
 
-            // Environment switcher — the active environment terminals and agents resolve.
+            // Environment switcher.
             Menu {
                 ForEach(vault.environments, id: \.id) { env in
                     Button { vault.makeEnvironmentActive(env) } label: {
@@ -247,7 +247,7 @@ struct VaultPopover: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .disabled(vault.selectedProject == nil || vault.environments.isEmpty)
-            .help("Active environment — what terminals and agents resolve")
+            .help("Active environment — the default one")
 
             Spacer()
 

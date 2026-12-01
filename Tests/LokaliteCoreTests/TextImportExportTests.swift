@@ -1,0 +1,92 @@
+import XCTest
+@testable import LokaliteCore
+
+/// `.txt` / `.md` import and `.txt` export.
+final class TextImportExportTests: XCTestCase {
+    private func dictionary(_ pairs: [(name: String, value: String)]) -> [String: String] {
+        Dictionary(pairs.map { ($0.name, $0.value) }, uniquingKeysWith: { _, last in last })
+    }
+
+    // MARK: Import
+
+    func testPlainTextKeyValueLines() {
+        let text = """
+        API_KEY=abc123
+        DB_URL = postgres://user:pw@host/db
+        TOKEN: ghp_xyz
+        """
+        XCTAssertEqual(dictionary(EnvFileFormat.parseLoose(text)),
+                       ["API_KEY": "abc123", "DB_URL": "postgres://user:pw@host/db", "TOKEN": "ghp_xyz"])
+    }
+
+    func testMarkdownListsHeadingsAndCodeFences() {
+        let text = """
+        # My keys
+
+        Some intro text without a key.
+
+        - `STRIPE_KEY`: sk_live_1
+        * **GITHUB_TOKEN**: ghp_2
+        1. SENDGRID=SG.3
+
+        ```
+        export AWS_SECRET=aws4
+        ```
+        """
+        XCTAssertEqual(dictionary(EnvFileFormat.parseLoose(text)),
+                       ["STRIPE_KEY": "sk_live_1", "GITHUB_TOKEN": "ghp_2",
+                        "SENDGRID": "SG.3", "AWS_SECRET": "aws4"])
+    }
+
+    func testMarkdownTableSkipsHeaderAndSeparator() {
+        let text = """
+        | Name | Value |
+        | --- | --- |
+        | `API_KEY` | `abc` |
+        | DB_PASSWORD | s3cret |
+        """
+        XCTAssertEqual(dictionary(EnvFileFormat.parseLoose(text)),
+                       ["API_KEY": "abc", "DB_PASSWORD": "s3cret"])
+    }
+
+    func testProseAndUrlsAreNotTakenForKeys() {
+        let text = """
+        See https://example.com/docs for details.
+        two words: nope
+        EMPTY=
+        """
+        XCTAssertTrue(EnvFileFormat.parseLoose(text).isEmpty)
+    }
+
+    func testFileExtensionPicksTheParser() {
+        let text = "- KEY: value\n"
+        XCTAssertEqual(EnvFileFormat.parse(content: text, fileExtension: "md").count, 1)
+        XCTAssertEqual(EnvFileFormat.parse(content: text, fileExtension: "TXT").count, 1)
+        XCTAssertEqual(EnvFileFormat.parse(content: text, fileExtension: "env").count, 0,
+                       "a .env file keeps the strict parser")
+        XCTAssertEqual(EnvFileFormat.parse(content: "KEY=value\n", fileExtension: "env").count, 1)
+    }
+
+    // MARK: Export
+
+    func testPlainTextExportReadsBackIdentically() {
+        let tricky: [(name: String, value: String)] = [
+            (name: "PLAIN", value: "abc123"),
+            (name: "URL", value: "postgres://u:p@h/db?x=1"),
+            (name: "SPACED", value: "two words"),
+            (name: "HASH", value: "a#b"),
+            (name: "QUOTED", value: #"say "hi""#),
+            (name: "BACKSLASH", value: #"C:\temp"#),
+            (name: "MULTI", value: "line1\nline2"),
+            (name: "STARTS_QUOTE", value: "'x"),
+        ]
+        let text = EnvFileFormat.renderPlain(tricky)
+        XCTAssertTrue(text.contains("PLAIN=abc123\n"))
+        XCTAssertEqual(dictionary(EnvFileFormat.parseLoose(text)), dictionary(tricky))
+        XCTAssertEqual(dictionary(EnvFileFormat.parse(text)), dictionary(tricky))
+    }
+
+    func testPlainTextExportOfNothingIsEmpty() {
+        XCTAssertEqual(EnvFileFormat.renderPlain([]), "")
+    }
+}

@@ -327,7 +327,7 @@ struct SettingsView: View {
                     Button("New project") {
                         presentedSheet = .projectAppearance(nil)
                     }
-                    Button("Import from .env…") {
+                    Button("Import from a file…") {
                         beginImportFromEnv(mode: .createProject)
                     }
                     Button("Restore from archive…") {
@@ -350,7 +350,7 @@ struct SettingsView: View {
                 .buttonStyle(SurfaceButtonStyle(height: 22, horizontalPadding: compact ? 6 : 7, cornerRadius: 6))
                 .menuIndicator(.hidden)
                 .fixedSize()
-                .help("New project or import from .env")
+                .help("New project or import from a file")
             }
             .padding(.horizontal, compact ? 0 : 20)
             .padding(.top, compact ? 12 : 26)
@@ -370,7 +370,7 @@ struct SettingsView: View {
                                 }
                             )
                             .contextMenu {
-                                Button("Import from .env…") {
+                                Button("Import from a file…") {
                                     pane = .secrets
                                     vault.selectProject(project)
                                     beginImportFromEnv(mode: .existingProject(project))
@@ -387,13 +387,6 @@ struct SettingsView: View {
             }
 
             Spacer()
-
-            Divider()
-                .overlay(Theme.sep)
-                .padding(.horizontal, 14)
-
-            SidebarToolsSection(compact: compact)
-                .padding(.top, 8)
 
             Divider()
                 .overlay(Theme.sep)
@@ -659,12 +652,12 @@ struct SettingsView: View {
                 .buttonStyle(SurfaceButtonStyle(kind: .primary, height: 32, horizontalPadding: 18))
                 .keyboardShortcut(.defaultAction)
 
-                Button("Import from .env") {
+                Button("Import from a file") {
                     beginImportFromEnv(mode: .createProject)
                 }
                 .buttonStyle(LinkButtonStyle(tone: .brand))
                 .font(.system(size: 13, weight: .medium))
-                .help("Pick an existing .env file (or its folder) to create a project from it")
+                .help("Pick a .env, .txt or .md file (or a folder containing a .env) to create a project from it")
 
                 Button("Restore from archive") {
                     presentedSheet = .restore
@@ -674,21 +667,11 @@ struct SettingsView: View {
                 .help("Restore a full-vault archive, for example after reinstalling or changing Mac")
             }
 
-            // Onboarding replaces the whole dashboard, sidebar included, so without
-            // this the CLI and MCP setup would be unreachable until a project
-            // exists — neither of which needs one. First run is also when both are
-            // most likely still uninstalled.
-            VStack(spacing: 10) {
-                Divider().overlay(Theme.sep)
-                SidebarToolsSection()
-            }
-            .frame(width: 260)
-            .padding(.top, 6)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// Pick a `.env` file (or a folder containing one), parse it, and open the
+    /// Pick a `.env`, `.txt` or `.md` file (or a folder containing a `.env`), parse it, and open the
     /// guided import sheet. Shared by onboarding, the new-project affordance,
     /// and the per-project import action.
     private func beginImportFromEnv(mode: ImportEnvRequest.Mode) {
@@ -696,7 +679,7 @@ struct SettingsView: View {
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a .env file, or a folder containing one."
+        panel.message = "Choose a .env, .txt or .md file, or a folder containing a .env."
         panel.prompt = "Choose"
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
@@ -707,20 +690,24 @@ struct SettingsView: View {
 
         guard FileManager.default.fileExists(atPath: envURL.path),
               let content = try? String(contentsOf: envURL, encoding: .utf8) else {
-            vault.errorMessage = "No .env file found at \(envURL.path)."
+            vault.errorMessage = "No readable file found at \(envURL.path)."
             return
         }
-        let pairs = EnvFileFormat.parse(content)
+        let pairs = EnvFileFormat.parse(content: content, fileExtension: envURL.pathExtension)
         guard !pairs.isEmpty else {
             vault.errorMessage = "No key=value pairs found in \(envURL.lastPathComponent)."
             return
         }
+        // A `.env` belongs to its folder: name the project after it and link it.
+        // A loose .txt/.md note does not: name the project after the file, link nothing.
+        let isEnvFile = envURL.lastPathComponent.hasPrefix(".env")
         let folderName = projectFolder.lastPathComponent
+        let suggestedName = isEnvFile ? folderName : envURL.deletingPathExtension().lastPathComponent
         presentedSheet = .importEnv(ImportEnvRequest(
             mode: mode,
             envURL: envURL,
-            suggestedProjectName: folderName.isEmpty ? "Imported" : folderName,
-            suggestedLinkPath: projectFolder.path,
+            suggestedProjectName: suggestedName.isEmpty ? "Imported" : suggestedName,
+            suggestedLinkPath: isEnvFile ? projectFolder.path : "",
             pairs: pairs
         ))
     }

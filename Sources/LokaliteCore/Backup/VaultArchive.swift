@@ -19,16 +19,14 @@ public struct ArchiveSecret: Codable, Equatable {
     public var description: String?
     public var icon: String?
     public var category: String
-    public var agentAccess: String
     public var values: [ArchiveValue]
 
     public init(name: String, description: String? = nil, icon: String? = nil,
-                category: String, agentAccess: String, values: [ArchiveValue]) {
+                category: String, values: [ArchiveValue]) {
         self.name = name
         self.description = description
         self.icon = icon
         self.category = category
-        self.agentAccess = agentAccess
         self.values = values
     }
 }
@@ -86,8 +84,6 @@ public struct ArchiveExportSummary: Equatable {
     public var projectCount: Int
     public var environmentCount: Int
     public var secretCount: Int
-    /// `Project/NAME` of approval-tier secrets left out on purpose (ADR 0018).
-    public var skippedNames: [String]
 }
 
 /// What a full-vault import changed. Never holds values.

@@ -1,21 +1,21 @@
 # KeyVault
 
-Gestionnaire de secrets **local** pour macOS : clés d'API, jetons, identifiants de base de données et fichiers `.env`.
-Application de barre des menus (SwiftUI), CLI `lokalite` et serveur MCP dans un seul dépôt.
+Gestionnaire de secrets **local** pour macOS : clés d'API, jetons et identifiants, rangés par projet et par environnement.
+Application de barre des menus (SwiftUI). Usage personnel, jamais publiée.
 
 - **Local d'abord** : aucun cloud, aucun compte, aucune télémétrie.
 - **Chiffré** : chaque valeur est chiffrée en AES-256-GCM ; la clé du coffre reste dans le trousseau macOS.
 - **Sûr à sauvegarder** : exports chiffrés, écriture atomique, sauvegarde automatique avant toute modification destructrice.
 
-KeyVault est un fork de [Lokalite](https://github.com/RubenGlez/lokalite) (licence MIT, © Ruben González Alonso).
-La documentation détaillée de la CLI, du serveur MCP et des références de secrets est dans [`docs/lokalite-reference.md`](docs/lokalite-reference.md).
+KeyVault est un fork de [Lokalite](https://github.com/RubenGlez/lokalite) (licence MIT, © Ruben González Alonso),
+réduit à l'essentiel : plus de CLI, de serveur MCP ni d'accès pour agents IA.
 
-> **Nom des commandes.** L'application s'appelle KeyVault. La commande reste `lokalite`, et le coffre garde son emplacement
-> (`~/Library/Application Support/Lokalite`) et son identifiant de trousseau, pour ne casser aucune installation existante.
+> **Nom interne.** L'application s'appelle KeyVault. Le coffre garde son emplacement
+> (`~/Library/Application Support/Lokalite`) et son identifiant de trousseau, pour ne rien casser.
 
 ## Installation
 
-Pas encore de version publiée ni de formule Homebrew pour ce fork : on compile depuis les sources.
+Pas de version publiée : on compile depuis les sources.
 Prérequis : macOS 14 ou plus récent, Swift 6 (Xcode 16 ou plus).
 
 ```bash
@@ -30,7 +30,7 @@ Construire l'application (`.app`, avec la traduction française) :
 scripts/build-app.sh
 ```
 
-L'application est créée dans `.build/LokaliteApp.app`. La CLI est dans `.build/release/lokalite`.
+L'application est créée dans `.build/LokaliteApp.app`.
 
 Lancer les tests :
 
@@ -41,10 +41,9 @@ swift test
 ## Premiers pas
 
 1. Ouvrez l'application. Au premier lancement, elle crée la clé du coffre dans votre trousseau.
-2. Créez un projet, ou importez un fichier `.env` (« Importer depuis un .env »).
+2. Créez un projet, ou importez un fichier (`.env`, `.txt` ou `.md`).
 3. Choisissez un environnement (dev, staging, production) et ajoutez vos secrets.
 4. Copiez une valeur : le presse-papiers est effacé après un délai réglable.
-5. Dans un terminal : `lokalite list`, `lokalite get CLE`, ou `lokalite run -- votre-commande`.
 
 Raccourcis : **⌘K** chercher un projet ou un secret, **⌘F** filtrer les secrets, **⌘N** nouveau secret,
 **⇧⌘C** copier le secret sélectionné, **⇧⌘E** exporter, **⌘L** verrouiller.
@@ -55,36 +54,25 @@ Bouton **Export** de la barre latérale (ou **⇧⌘E**) :
 
 | Export | Contenu | Protection |
 | --- | --- | --- |
-| Environnement (`.env`) | L'environnement sélectionné | **En clair** (case de confirmation, fichier en `0600`) |
+| Environnement (`.env`) | L'environnement sélectionné, `CLE="valeur"` | **En clair** (case de confirmation, fichier en `0600`) |
+| Environnement (`.txt`) | L'environnement sélectionné, `CLE=valeur` | **En clair** (idem) |
 | Coffre entier | Tous les projets, environnements et secrets | Chiffré par mot de passe (12 caractères minimum, saisi deux fois) |
 
-L'écran de résultat indique la destination, le nombre de secrets et ceux qui ont été exclus.
-L'écriture est **atomique** : en cas d'échec, aucun fichier partiel ne reste sur le disque.
-
-En ligne de commande :
-
-```bash
-lokalite export --env production --format env --output .env     # en clair, demande confirmation
-lokalite backup --all --output coffre.lokalite                  # archive chiffrée du coffre entier
-lokalite backup --project mon-projet                            # un projet, environnement actif
-```
+Le `.txt` écrit `CLE=valeur` ; une valeur avec espace, guillemet, `#`, `\` ou retour à la ligne est entre guillemets.
+Le fichier se réimporte à l'identique. L'écriture est **atomique** : en cas d'échec, aucun fichier partiel ne reste.
 
 ## Importer et restaurer
 
-- **Import `.env`** (menu « New » ou clic droit sur un projet) : un aperçu classe chaque clé en *Nouveau*, *Identique*
-  ou *Différent*. Pour les doublons, choisissez **Ignorer**, **Écraser** ou **Choisir** clé par clé.
-  Rien n'est remplacé sans votre accord.
+- **Import d'un fichier** (menu « New » ou clic droit sur un projet) : choisissez un `.env`, un `.txt` ou un `.md`
+  (ou un dossier contenant un `.env`). Un aperçu classe chaque clé en *Nouveau*, *Identique* ou *Différent*.
+  Pour les doublons, choisissez **Ignorer**, **Écraser** ou **Choisir** clé par clé. Rien n'est remplacé sans votre accord.
+- **Formats lus** :
+  - `.env` : `CLE=valeur`, `export CLE=valeur`, guillemets, commentaires `#`.
+  - `.txt` et `.md` : `CLE=valeur` ou `CLE: valeur`, puces (`-`, `*`, `1.`), `**CLE**`, `` `CLE` ``,
+    tableaux Markdown `| CLE | valeur |`. Les titres, blocs de code et phrases sont ignorés.
+  - Une ligne comme `Note: texte` est lue comme une clé : décochez-la dans l'aperçu.
 - **Restauration d'une archive** (« Restore from archive… », aussi sur l'écran d'accueil) : choisissez le fichier,
   saisissez le mot de passe, vérifiez l'aperçu, puis restaurez. Utile après une réinstallation ou pour changer de Mac.
-
-```bash
-lokalite import .env --env staging           # ignore les doublons (--overwrite pour les remplacer)
-lokalite restore coffre.lokalite --dry-run   # aperçu d'une archive complète, sans rien écrire
-lokalite restore coffre.lokalite             # restaure ; les valeurs existantes sont conservées
-lokalite restore coffre.lokalite --overwrite # remplace les valeurs différentes (confirmation)
-```
-
-Les anciennes sauvegardes d'un seul projet (format `0x02`) restent lisibles avec `lokalite restore`.
 
 ## Sauvegardes automatiques
 
@@ -94,13 +82,7 @@ KeyVault enregistre un instantané chiffré dans `~/Library/Application Support/
 - Chiffré avec la clé du coffre de **ce Mac** ; il ne quitte jamais le Mac et n'est pas lisible ailleurs.
 - 10 versions conservées par défaut (de 1 à 50). Aucun instantané si rien n'a changé.
 - Si l'instantané ne peut pas être écrit, **la modification est refusée**.
-- Réglages et restauration : Réglages → Backups, ou en CLI :
-
-```bash
-lokalite snapshots list
-lokalite snapshots restore <nom> --dry-run
-lokalite snapshots config --keep 20      # ou --on / --off
-```
+- Réglages et restauration : Réglages → Backups.
 
 Pour **changer de Mac**, utilisez l'archive à mot de passe (`backup --all`), pas un instantané.
 
@@ -113,24 +95,20 @@ Pour **changer de Mac**, utilisez l'archive à mot de passe (`backup --all`), pa
 - **Messages d'erreur et journaux** : aucune valeur de secret, aucun mot de passe.
 - **Presse-papiers** : valeurs marquées « concealed » et effacées après un délai court et réglable.
 - **Verrouillage** : automatique après inactivité, déverrouillage par Touch ID ou mot de passe du Mac.
-- **Agents IA** : quatre niveaux d'accès par secret (autorisé, approbation, strict, bloqué) ; voir la documentation MCP.
 
 ## Limites
 
 - **Métadonnées en clair** : noms de secrets, descriptions, noms de projets, chemins liés et journal d'activité
   ne sont pas chiffrés dans `vault.db` (ils s'appuient sur FileVault et les permissions de votre session).
-- **Secrets à approbation** : exclus des exports et des archives par mot de passe ; conservés dans les instantanés locaux.
 - **Instantanés** : liés à la clé de ce Mac. Restaurer remet les anciennes valeurs et les secrets supprimés ;
   les secrets créés depuis sont conservés.
 - **Import et restauration** : non transactionnels. Un instantané est pris avant tout écrasement, ce qui permet de revenir en arrière.
-- **Traduction** : l'interface suit la langue du système (anglais, français). Certains messages d'erreur du cœur
-  et la sortie de la CLI restent en anglais. Le français n'apparaît que dans l'application empaquetée (`scripts/build-app.sh`).
-- **Pas de partage en ligne** : aucune fonction de partage par lien. Pour transmettre des secrets, exportez une archive chiffrée
-  et communiquez le mot de passe par un autre canal.
-- **Pas de mise à jour automatique** : l'app ne contacte aucun serveur. Pour passer à une version plus récente,
-  recompilez ou réinstallez. Le workflow de release et les formules Homebrew du dépôt visent encore le projet amont.
+- **Traduction** : l'interface suit la langue du système (anglais, français). Certains messages d'erreur du cœur restent en anglais.
+  Le français n'apparaît que dans l'application empaquetée (`scripts/build-app.sh`).
+- **Pas de réseau** : l'app ne contacte aucun serveur, n'a pas de mise à jour automatique et ne partage rien.
+  Pour changer de Mac, exportez l'archive chiffrée et transmettez le mot de passe par un autre canal.
 
 ## Licence
 
-MIT, voir [`LICENSE`](LICENSE). Copyright © 2023 Ruben González Alonso. Dépendances : GRDB (MIT), swift-argument-parser (Apache-2.0),
+MIT, voir [`LICENSE`](LICENSE). Copyright © 2023 Ruben González Alonso. Dépendances : GRDB (MIT),
 phc-winner-argon2 (CC0 / Apache-2.0), SymbolPicker (MIT).

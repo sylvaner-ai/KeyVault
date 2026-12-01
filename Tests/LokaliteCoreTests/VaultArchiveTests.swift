@@ -11,7 +11,6 @@ final class VaultArchiveTests: XCTestCase {
                 environments: [ArchiveEnvironment(name: "Default"), ArchiveEnvironment(name: "prod", color: "red")],
                 secrets: [
                     ArchiveSecret(name: "API_KEY", description: "key", icon: nil, category: "apiKey",
-                                  agentAccess: "allowed",
                                   values: [ArchiveValue(environment: "Default", value: "dev-1"),
                                            ArchiveValue(environment: "prod", value: "prod-\"1\"\nline2")]),
                 ]
@@ -118,15 +117,13 @@ final class VaultArchiveVaultTests: XCTestCase {
         _ = try vault.add(name: "API_KEY", value: "prod-key", projectId: app.id, environmentName: "prod")
         _ = try vault.add(name: "OPEN", value: "o", projectId: app.id, environmentName: "Default")
         _ = try vault.add(name: "LOCKED", value: "l", projectId: app.id, environmentName: "Default")
-        try vault.setAgentAccess(name: "LOCKED", projectId: app.id, policy: .requiresApproval)
-        try vault.setAgentAccess(name: "OPEN", projectId: app.id, policy: .blocked)
         try vault.setActiveEnvironment(name: "prod", projectId: app.id)
 
         let other = try vault.addProject(name: "other")
         _ = try vault.add(name: "TOKEN", value: "t", projectId: other.id, environmentName: "Default")
     }
 
-    func testExportSummaryCountsAndExcludesApprovalTier() throws {
+    func testExportSummaryCountsEverySecret() throws {
         let vault = try makeVault()
         try populate(vault)
 
@@ -134,28 +131,38 @@ final class VaultArchiveVaultTests: XCTestCase {
         // A fresh vault already holds the migration-seeded "Default" project and its environment.
         XCTAssertEqual(result.summary.projectCount, 3)
         XCTAssertEqual(result.summary.environmentCount, 4)
-        XCTAssertEqual(result.summary.secretCount, 3)
-        XCTAssertEqual(result.summary.skippedNames, ["app/LOCKED"])
+        XCTAssertEqual(result.summary.secretCount, 4)
 
         let payload = try VaultArchive.open(result.data, passphrase: "pw")
         let names = payload.projects.flatMap { $0.secrets.map(\.name) }
-        XCTAssertFalse(names.contains("LOCKED"))
+        XCTAssertTrue(names.contains("LOCKED"))
         XCTAssertNil(result.data.range(of: Data("prod-key".utf8)))
     }
 
-    func testExportEnvFileRendersEnvironmentAndSkipsApprovalTier() throws {
+    func testExportEnvFileRendersEnvironment() throws {
         let vault = try makeVault()
         try populate(vault)
         let app = try XCTUnwrap(try vault.project(name: "app"))
 
         let result = try vault.exportEnvFile(projectId: app.id, environmentName: "Default")
-        XCTAssertEqual(result.count, 2)
-        XCTAssertEqual(result.skippedNames, ["LOCKED"])
+        XCTAssertEqual(result.count, 3)
         let text = String(decoding: result.data, as: UTF8.self)
         XCTAssertTrue(text.contains("API_KEY=\"dev-key\""))
-        XCTAssertFalse(text.contains("LOCKED"))
+        XCTAssertTrue(text.contains("LOCKED=\"l\""))
         XCTAssertFalse(text.contains("prod-key"))
-        XCTAssertEqual(EnvFileFormat.parse(text).count, 2)
+        XCTAssertEqual(EnvFileFormat.parse(text).count, 3)
+    }
+
+    func testExportTextFileRendersPlainLinesThatReadBack() throws {
+        let vault = try makeVault()
+        try populate(vault)
+        let app = try XCTUnwrap(try vault.project(name: "app"))
+
+        let result = try vault.exportEnvFile(projectId: app.id, environmentName: "Default", format: .txt)
+        XCTAssertEqual(result.count, 3)
+        let text = String(decoding: result.data, as: UTF8.self)
+        XCTAssertTrue(text.contains("API_KEY=dev-key\n"), "plain values are written without quotes")
+        XCTAssertEqual(EnvFileFormat.parseLoose(text).count, 3)
     }
 
     func testExportEnvFileOfEmptyEnvironmentIsEmpty() throws {
@@ -176,7 +183,7 @@ final class VaultArchiveVaultTests: XCTestCase {
         let summary = try target.importArchive(payload)
 
         XCTAssertEqual(summary.projectsCreated, 2)
-        XCTAssertEqual(summary.added, 4)
+        XCTAssertEqual(summary.added, 5)
         XCTAssertTrue(summary.failedNames.isEmpty)
 
         let app = try XCTUnwrap(try target.project(name: "app"))
@@ -184,8 +191,8 @@ final class VaultArchiveVaultTests: XCTestCase {
         XCTAssertEqual(app.activeEnvironment, "prod")
         XCTAssertEqual(try target.list(projectId: app.id, environmentName: "prod").map(\.value), ["prod-key"])
         let defaults = try target.list(projectId: app.id, environmentName: "Default")
-        XCTAssertEqual(defaults.first(where: { $0.name == "OPEN" })?.agentAccess, .blocked)
-        XCTAssertNil(defaults.first(where: { $0.name == "LOCKED" }))
+        XCTAssertEqual(defaults.first(where: { $0.name == "OPEN" })?.value, "o")
+        XCTAssertEqual(defaults.first(where: { $0.name == "LOCKED" })?.value, "l")
     }
 
     func testImportNeverOverwritesWithoutExplicitFlag() throws {
@@ -203,8 +210,8 @@ final class VaultArchiveVaultTests: XCTestCase {
             .first(where: { $0.name == "API_KEY" })?.value, "keep-me")
 
         let replaced = try target.importArchive(payload, overwrite: true)
-        // API_KEY (Default + prod), OPEN and TOKEN exist after the first import.
-        XCTAssertEqual(replaced.updated, 4)
+        // API_KEY (Default + prod), OPEN, LOCKED and TOKEN exist after the first import.
+        XCTAssertEqual(replaced.updated, 5)
         XCTAssertEqual(try target.list(projectId: project.id, environmentName: "Default")
             .first(where: { $0.name == "API_KEY" })?.value, "dev-key")
     }
@@ -212,9 +219,9 @@ final class VaultArchiveVaultTests: XCTestCase {
     func testInvalidNamesAreReportedNotFatal() throws {
         let payload = VaultArchivePayload(createdAt: "now", projects: [
             ArchiveProject(name: "p", environments: [ArchiveEnvironment(name: "Default")], secrets: [
-                ArchiveSecret(name: "bad name; rm -rf", category: "other", agentAccess: "allowed",
+                ArchiveSecret(name: "bad name; rm -rf", category: "other",
                               values: [ArchiveValue(environment: "Default", value: "x")]),
-                ArchiveSecret(name: "GOOD", category: "other", agentAccess: "allowed",
+                ArchiveSecret(name: "GOOD", category: "other",
                               values: [ArchiveValue(environment: "Default", value: "y")]),
             ]),
         ])

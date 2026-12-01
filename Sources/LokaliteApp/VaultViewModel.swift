@@ -146,16 +146,6 @@ final class VaultViewModel {
         }
     }
 
-    /// Adopts an unlock performed by the daemon (Touch ID brokered for a socket
-    /// caller): the key is already loaded, so skip the prompt and take the same
-    /// post-unlock path as the UI — refresh and start the auto-lock session.
-    func adoptExternalUnlock() {
-        guard isLocked else { return }
-        isLocked = false
-        refresh()
-        renewSession()
-    }
-
     @MainActor
     private func performUnlock() {
         do {
@@ -186,7 +176,7 @@ final class VaultViewModel {
         reloadSecrets()
         reloadDashboardSummaries()
         // Persist the selection as the vault's active project, so the app reopens
-        // to it and the CLI/agents resolve to it by default (their last-resort
+        // to it by default (the last-resort
         // context, after an explicit flag or a linked-directory match).
         if let id = project?.id {
             do {
@@ -203,7 +193,7 @@ final class VaultViewModel {
         reloadSecrets()
     }
 
-    /// The environment the CLI, shell, and MCP agents resolve for this project.
+    /// The project's default environment (shown in the menu bar popover).
     /// Distinct from `selectedEnvironment`, which only drives what the app shows.
     var activeEnvironmentName: String? {
         selectedProject?.activeEnvironment
@@ -213,8 +203,7 @@ final class VaultViewModel {
         env.name == selectedProject?.activeEnvironment
     }
 
-    /// Promote an environment to the project's active environment, so terminals
-    /// and agents resolve it. Also switches the app's view to match.
+    /// Promote an environment to the project's active environment, as the default. Also switches the app's view to match.
     func makeEnvironmentActive(_ env: VaultEnvironment) {
         renewSession()
         guard let project = selectedProject else { return }
@@ -480,7 +469,7 @@ final class VaultViewModel {
 
     /// Builds the workspace context for secret operations from the current
     /// selection. The app resolves context from its own selection rather than
-    /// the env-var/working-directory tiers the CLI uses.
+    /// other lookup rules.
     private func makeContext(_ project: Project) -> SecretWorkspaceContext {
         SecretWorkspaceContext(project: project, environmentName: selectedEnvironment?.name)
     }
@@ -609,8 +598,7 @@ final class VaultViewModel {
         name: String,
         value: String,
         description: String?,
-        category: SecretCategory,
-        agentAccess: AgentAccessPolicy
+        category: SecretCategory
     ) {
         renewSession()
         guard let project = selectedProject else { return }
@@ -619,7 +607,6 @@ final class VaultViewModel {
             try Vault.shared.setDescription(name: name, description: desc, projectId: project.id)
             _ = try workspace.set(name: name, value: value, context: makeContext(project), accessSource: .app)
             try Vault.shared.setSecretCategory(name: name, category: category, projectId: project.id)
-            try Vault.shared.setAgentAccess(name: name, projectId: project.id, policy: agentAccess)
             reloadSecrets()
             reloadDashboardSummaries()
             reloadActivity()
@@ -710,20 +697,19 @@ final class VaultViewModel {
         let destination: URL
         let itemCount: Int
         let detail: String
-        let skippedNames: [String]
     }
 
-    /// Writes the selected environment as a plaintext `.env` file (owner-only, atomic).
-    func exportSelectedEnvironment(to url: URL) throws -> ExportReport {
+    /// Writes the selected environment as a plaintext `.env` or `.txt` file (owner-only, atomic).
+    func exportSelectedEnvironment(to url: URL, format: EnvExportFormat = .env) throws -> ExportReport {
         renewSession()
         guard let project = selectedProject else { throw VaultError.noActiveProject }
         let environmentName = selectedEnvironment?.name ?? project.activeEnvironment
-        let result = try Vault.shared.exportEnvFile(projectId: project.id, environmentName: environmentName)
+        let result = try Vault.shared.exportEnvFile(projectId: project.id, environmentName: environmentName,
+                                                  format: format)
         try AtomicFileWriter.write(result.data, to: url)
         return ExportReport(
             destination: url, itemCount: result.count,
-            detail: "\(project.name) · \(environmentName ?? "Default") · plaintext .env",
-            skippedNames: result.skippedNames
+            detail: "\(project.name) · \(environmentName ?? "Default") · plaintext .\(format.fileExtension)"
         )
     }
 
@@ -735,8 +721,7 @@ final class VaultViewModel {
         let summary = result.summary
         return ExportReport(
             destination: url, itemCount: summary.secretCount,
-            detail: "\(summary.projectCount) projects · \(summary.environmentCount) environments · encrypted archive",
-            skippedNames: summary.skippedNames
+            detail: "\(summary.projectCount) projects · \(summary.environmentCount) environments · encrypted archive"
         )
     }
 

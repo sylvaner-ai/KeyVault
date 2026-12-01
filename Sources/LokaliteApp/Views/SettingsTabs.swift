@@ -124,7 +124,7 @@ struct SecretsTab: View {
     }
 
     /// Environment switcher. Selecting a chip only changes what this list shows;
-    /// "Make Active" (context menu) changes what the CLI and agents resolve.
+    /// "Make Active" (context menu) sets the default environment.
     private var environmentChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -257,7 +257,7 @@ struct EnvironmentChip: View {
         .buttonStyle(ChipButtonStyle(isSelected: isSelected))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .help(isActive
-              ? "Active: terminals and agents resolve this environment"
+              ? "Active: the default environment"
               : "Right-click to make active, edit, or delete")
         .contextMenu {
             Button("Make Active", action: onMakeActive)
@@ -310,7 +310,7 @@ struct ActivityView: View {
         @Bindable var vault = vault
         return HStack(spacing: 10) {
             DashboardSearchField(
-                placeholder: "Search secret, environment, agent...",
+                placeholder: "Search secret or environment...",
                 text: $vault.activityFilter.search,
                 shortcut: ""
             )
@@ -322,17 +322,6 @@ struct ActivityView: View {
                     + vault.projects.map { ($0.name, String?.some($0.name)) }
             )
             .frame(width: 150)
-
-            ThemedDropdown(
-                selection: $vault.activityFilter.source,
-                options: [
-                    ("All sources", ActivityLogEntry.AccessSource?.none),
-                    ("App", .some(.app)),
-                    ("CLI", .some(.cli)),
-                    ("MCP", .some(.mcp)),
-                ]
-            )
-            .frame(width: 120)
 
             ThemedDropdown(
                 selection: $vault.activityFilter.action,
@@ -364,7 +353,7 @@ struct ActivityView: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Theme.text)
             Text(vault.activityFilter.isEmpty
-                 ? "Secrets accessed via the app, CLI, or MCP will appear here."
+                 ? "Secrets you read, add, edit or delete will appear here."
                  : "No entry matches these filters.")
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.textMuted)
@@ -437,27 +426,9 @@ struct ActivityRow: View {
 
             Spacer()
 
-            VStack(alignment: .trailing, spacing: 3) {
-                HStack(spacing: 4) {
-                    if let agent = entry.agent {
-                        Text(agent)
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(Theme.violet)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Theme.violet.opacity(0.13), in: .rect(cornerRadius: 4))
-                    }
-                    Text(sourceLabel)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(sourceColor)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(sourceColor.opacity(0.13), in: .rect(cornerRadius: 4))
-                }
-                Text(relativeTime)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.textDim)
-            }
+            Text(relativeTime)
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.textDim)
         }
         .padding(.horizontal, 16)
         .frame(height: Theme.rowHeight)
@@ -483,29 +454,9 @@ struct ActivityRow: View {
         }
     }
 
-    private var sourceIcon: String {
-        switch entry.source {
-        case .app: return "menubar.rectangle"
-        case .cli: return "terminal"
-        case .mcp: return "sparkles"
-        }
-    }
+    private var sourceIcon: String { "menubar.rectangle" }
 
-    private var sourceColor: Color {
-        switch entry.source {
-        case .app: return Theme.blue
-        case .cli: return Theme.mint
-        case .mcp: return Theme.violet
-        }
-    }
-
-    private var sourceLabel: String {
-        switch entry.source {
-        case .app: return "App"
-        case .cli: return "CLI"
-        case .mcp: return "MCP"
-        }
-    }
+    private var sourceColor: Color { Theme.blue }
 
     private static let relativeTimeFormatter: RelativeDateTimeFormatter = {
         let f = RelativeDateTimeFormatter()

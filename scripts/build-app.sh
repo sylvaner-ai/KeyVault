@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Build a local LokaliteApp.app bundle from the current checkout, mirroring the
-# release workflow (xcodebuild + manual bundle assembly + ad-hoc sign). Useful
-# for testing the daemon / auto-launch without cutting a real release.
+# Build a local KeyVault app bundle (.build/LokaliteApp.app) from the current
+# checkout: xcodebuild + manual bundle assembly + ad-hoc signature.
 #
 # Usage: scripts/build-app.sh [Release|Debug]   (default: Release)
-#   Release -> prod vault/keychain/socket (com.lokalite.vault)
-#   Debug   -> dev  vault/keychain/socket (com.lokalite.vault.dev)
+#   Release -> prod vault/keychain (com.lokalite.vault)
+#   Debug   -> dev  vault/keychain (com.lokalite.vault.dev)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -15,10 +14,6 @@ SHORT_VERSION="${VERSION#v}-local"
 DD=".build/dd"
 PRODUCTS="$DD/Build/Products/$CONFIG"
 APP=".build/LokaliteApp.app"
-
-echo "==> Building CLI ($CONFIG)…"
-if [ "$CONFIG" = "Release" ]; then swift build -c release --product lokalite >/dev/null
-else swift build --product lokalite >/dev/null; fi
 
 echo "==> Building app with xcodebuild ($CONFIG)…"
 xcodebuild build -scheme LokaliteApp -configuration "$CONFIG" \
@@ -61,4 +56,3 @@ codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
 
 echo "==> Done."
 echo "App: $(cd "$(dirname "$APP")" && pwd)/$(basename "$APP")   (config: $CONFIG, version: $SHORT_VERSION)"
-echo "CLI: $(pwd)/.build/$([ "$CONFIG" = Release ] && echo release || echo debug)/lokalite"

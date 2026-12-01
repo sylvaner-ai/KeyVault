@@ -1,4 +1,119 @@
+/// File flavour written by an environment export.
+public enum EnvExportFormat: String, CaseIterable, Sendable {
+    /// `NAME="value"` lines, always quoted (a `.env` file).
+    case env
+    /// `NAME=value` lines, quoted only when the value would not survive being read back (a `.txt` file).
+    case txt
+
+    public var fileExtension: String { rawValue }
+}
+
 public enum EnvFileFormat {
+    /// File extensions read with the tolerant `parseLoose` instead of the strict `.env` parser.
+    public static let looseExtensions: Set<String> = ["txt", "md", "markdown"]
+
+    /// Reads `content` the way its file type calls for: `.txt` and `.md` files with the
+    /// tolerant parser, everything else (including `.env`) with the strict one.
+    public static func parse(content: String, fileExtension: String) -> [(name: String, value: String)] {
+        looseExtensions.contains(fileExtension.lowercased()) ? parseLoose(content) : parse(content)
+    }
+
+    /// Renders pairs as the text of a `.txt` file: `NAME=value`, one per line. A value that
+    /// has spaces, quotes, `#`, backslashes or line breaks is written quoted and escaped, so
+    /// `parseLoose` (and `parse`) read back the exact original value.
+    public static func renderPlain(_ pairs: [(name: String, value: String)]) -> String {
+        guard !pairs.isEmpty else { return "" }
+        return pairs.map { pair in
+            isPlainSafe(pair.value) ? "\(pair.name)=\(pair.value)" : line(name: pair.name, value: pair.value)
+        }.joined(separator: "\n") + "\n"
+    }
+
+    private static func isPlainSafe(_ value: String) -> Bool {
+        guard let first = value.first, first != "\"", first != "'", first != "`" else { return false }
+        return !value.contains { char in
+            char.isWhitespace || char == "#" || char == "\\" || char == "\"" || char == "'"
+        }
+    }
+
+    /// Tolerant reader for `.txt` and Markdown notes. Keeps lines that look like
+    /// `NAME=value` or `NAME: value`, after removing list bullets, quote marks,
+    /// bold/backtick decoration and table borders. Skips headings, code fences and prose
+    /// whose first word is not a valid secret name. Empty values are skipped.
+    public static func parseLoose(_ content: String) -> [(name: String, value: String)] {
+        var normalized: [String] = []
+        for rawLine in content.components(separatedBy: .newlines) {
+            if let line = normalizeLooseLine(rawLine) { normalized.append(line) }
+        }
+        return parse(normalized.joined(separator: "\n")).filter { !$0.value.isEmpty }
+    }
+
+    private static let tableHeaderNames: Set<String> = ["name", "key", "variable", "nom", "cle", "secret"]
+
+    private static let validName = try! NSRegularExpression(pattern: "^[A-Za-z_][A-Za-z0-9_]*$")
+
+    private static func isValidName(_ name: String) -> Bool {
+        validName.firstMatch(in: name, range: NSRange(name.startIndex..., in: name)) != nil
+    }
+
+    private static func stripDecoration(_ text: String) -> String {
+        var result = text.trimmingCharacters(in: .whitespaces)
+        while let first = result.first, "*`".contains(first), result.count > 1 { result.removeFirst() }
+        while let last = result.last, "*`".contains(last), result.count > 1 { result.removeLast() }
+        return result.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// One line of a note as `NAME=value`, or nil when the line is not a key.
+    private static func normalizeLooseLine(_ rawLine: String) -> String? {
+        var line = rawLine.trimmingCharacters(in: .whitespaces)
+        guard !line.isEmpty, !line.hasPrefix("#"), !line.hasPrefix("```"),
+              !line.hasPrefix("~~~"), !line.hasPrefix("<!--") else { return nil }
+
+        // List bullets, block quotes and numbering: "- ", "* ", "> ", "1. ".
+        while let match = line.range(of: #"^([-*+>]|\d+[.)])\s+"#, options: .regularExpression) {
+            line.removeSubrange(match)
+        }
+
+        // Markdown table row: "| NAME | value |". Header separators ("---") are skipped.
+        if line.hasPrefix("|") {
+            let cells = line.split(separator: "|", omittingEmptySubsequences: true)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            guard cells.count >= 2 else { return nil }
+            let name = stripDecoration(cells[0])
+            guard isValidName(name), !tableHeaderNames.contains(name.lowercased()) else { return nil }
+            var value = cells[1]
+            if value.count >= 2, value.hasPrefix("`"), value.hasSuffix("`") {
+                value = String(value.dropFirst().dropLast())
+            }
+            return "\(name)=\(value)"
+        }
+
+        if line.hasPrefix("export ") { line = String(line.dropFirst(7)) }
+
+        // The first "=" or ": " splits name and value. A ":" without a following
+        // space is left alone so that URLs ("https://…") are not read as keys.
+        var splitIndex: String.Index?
+        var index = line.startIndex
+        while index < line.endIndex {
+            let char = line[index]
+            if char == "=" { splitIndex = index; break }
+            if char == ":" {
+                let next = line.index(after: index)
+                if next < line.endIndex, line[next] == " " { splitIndex = index }
+                break
+            }
+            index = line.index(after: index)
+        }
+        guard let splitIndex else { return nil }
+
+        let name = stripDecoration(String(line[line.startIndex..<splitIndex]))
+        guard isValidName(name) else { return nil }
+        var value = String(line[line.index(after: splitIndex)...]).trimmingCharacters(in: .whitespaces)
+        if value.count >= 2, value.hasPrefix("`"), value.hasSuffix("`") {
+            value = String(value.dropFirst().dropLast())
+        }
+        return "\(name)=\(value)"
+    }
+
     /// Formats one `NAME="value"` line. Backslash, double quote and newlines are
     /// escaped so that `parse` returns the exact original value.
     public static func line(name: String, value: String) -> String {
