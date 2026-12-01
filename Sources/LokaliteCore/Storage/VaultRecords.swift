@@ -53,7 +53,6 @@ struct SecretRecord: Codable, FetchableRecord, PersistableRecord {
     var category: String
     var createdAt: String
     var updatedAt: String
-    var agentAccess: String = AgentAccessPolicy.allowed.rawValue
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -61,7 +60,6 @@ struct SecretRecord: Codable, FetchableRecord, PersistableRecord {
         case name, description, icon, category
         case createdAt = "created_at"
         case updatedAt = "updated_at"
-        case agentAccess = "agent_access"
     }
 }
 
@@ -90,8 +88,6 @@ struct ActivityLogRecord: Codable, FetchableRecord, PersistableRecord {
     var environmentName: String
     var source: String
     var accessedAt: String
-    var agent: String?
-    var peerTeam: String?
     var action: String
 
     enum CodingKeys: String, CodingKey {
@@ -101,8 +97,6 @@ struct ActivityLogRecord: Codable, FetchableRecord, PersistableRecord {
         case environmentName = "environment_name"
         case source
         case accessedAt = "accessed_at"
-        case agent
-        case peerTeam = "peer_team"
         case action
     }
 }

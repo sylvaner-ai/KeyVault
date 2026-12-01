@@ -18,7 +18,7 @@ final class SnapshotStoreTests: XCTestCase {
     private func payload(_ value: String) -> VaultArchivePayload {
         VaultArchivePayload(createdAt: "now", projects: [
             ArchiveProject(name: "app", environments: [ArchiveEnvironment(name: "Default")], secrets: [
-                ArchiveSecret(name: "KEY", category: "other", agentAccess: "allowed",
+                ArchiveSecret(name: "KEY", category: "other",
                               values: [ArchiveValue(environment: "Default", value: value)]),
             ]),
         ])
@@ -222,18 +222,5 @@ final class AutomaticBackupVaultTests: XCTestCase {
         }
         XCTAssertEqual(try vault.list(projectId: project.id, environmentName: "Default").count, 1,
                        "the secret must still exist")
-    }
-
-    func testApprovalTierSecretsAreKeptInSnapshots() throws {
-        let (vault, _) = try makeVault()
-        let project = try vault.addProject(name: "app")
-        _ = try vault.add(name: "LOCKED", value: "l", projectId: project.id, environmentName: "Default")
-        try vault.setAgentAccess(name: "LOCKED", projectId: project.id, policy: .requiresApproval)
-        _ = try vault.add(name: "OTHER", value: "o", projectId: project.id, environmentName: "Default")
-
-        try vault.delete(name: "OTHER", projectId: project.id)
-
-        let snapshot = try XCTUnwrap(vault.listSnapshots().first)
-        XCTAssertEqual(values(in: try vault.readSnapshot(snapshot))["LOCKED@Default"], "l")
     }
 }

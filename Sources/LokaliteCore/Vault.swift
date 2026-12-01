@@ -531,18 +531,8 @@ public final class Vault {
     public func listInfo(projectId: String) throws -> [SecretInfo] {
         try store.fetchAllSecrets(projectId: projectId).map {
             SecretInfo(name: $0.name, description: $0.description, icon: $0.icon,
-                       category: category(from: $0), agentAccess: agentAccess(from: $0))
+                       category: category(from: $0))
         }
-    }
-
-    /// Sets whether AI agents may read a secret (ADR 0014).
-    public func setAgentAccess(name: String, projectId: String, policy: AgentAccessPolicy) throws {
-        guard var record = try store.fetchSecret(name: name, projectId: projectId) else {
-            throw VaultError.secretNotFound(name)
-        }
-        record.agentAccess = policy.rawValue
-        record.updatedAt = iso8601()
-        try store.updateSecret(record)
     }
 
     /// Instant search across every project. Every word of `query` must match the
@@ -628,7 +618,7 @@ public final class Vault {
 
     // MARK: - Activity Log
 
-    public func logAccess(secretName: String, projectName: String, environmentName: String, source: ActivityLogEntry.AccessSource, agent: String? = nil, peerTeamID: String? = nil, action: ActivityLogEntry.Action = .read) {
+    public func logAccess(secretName: String, projectName: String, environmentName: String, source: ActivityLogEntry.AccessSource, action: ActivityLogEntry.Action = .read) {
         let record = ActivityLogRecord(
             id: UUID().uuidString,
             secretName: secretName,
@@ -636,8 +626,6 @@ public final class Vault {
             environmentName: environmentName,
             source: source.rawValue,
             accessedAt: iso8601(),
-            agent: agent,
-            peerTeam: peerTeamID,
             action: action.rawValue
         )
         try? store.insertActivityLog(record)
@@ -652,8 +640,6 @@ public final class Vault {
                 environmentName: record.environmentName,
                 source: ActivityLogEntry.AccessSource(rawValue: record.source) ?? .app,
                 accessedAt: Self.dateFormatter.date(from: record.accessedAt) ?? Date(),
-                agent: record.agent,
-                peerTeamID: record.peerTeam,
                 action: ActivityLogEntry.Action(rawValue: record.action) ?? .read
             )
         }
@@ -663,18 +649,6 @@ public final class Vault {
 
     public func export(projectId: String, passphrase: String?) throws -> Data {
         try exportData(secrets: list(projectId: projectId), passphrase: passphrase)
-    }
-
-    /// Like `export(projectId:passphrase:)` but omits approval-tier
-    /// (`requiresApproval`/`strict`) secrets — bulk paths (`backup`, plain
-    /// export) must not release them without consent (ADR 0018). Returns the
-    /// payload plus the omitted names so the caller can print the skip notice
-    /// (never a value); a restore of the payload will not contain them.
-    public func exportExcludingApprovalTier(projectId: String, passphrase: String?) throws -> (data: Data, skippedNames: [String]) {
-        let secrets = try list(projectId: projectId)
-        let released = secrets.filter { !$0.agentAccess.requiresApprovalForAgents }
-        let skipped = secrets.filter { $0.agentAccess.requiresApprovalForAgents }.map(\.name)
-        return (try exportData(secrets: released, passphrase: passphrase), skipped)
     }
 
     private func exportData(secrets: [Secret], passphrase: String?) throws -> Data {
@@ -687,41 +661,36 @@ public final class Vault {
         return json
     }
 
-    /// Plaintext `.env` content for one environment. Approval-tier secrets are
-    /// left out (ADR 0018) and named so the caller can warn. The caller decides
+    /// Plaintext `.env` or `.txt` content for one environment. The caller decides
     /// where to write it (use `AtomicFileWriter`, owner-only permissions).
-    public func exportEnvFile(projectId: String, environmentName: String? = nil)
-        throws -> (data: Data, count: Int, skippedNames: [String]) {
+    public func exportEnvFile(projectId: String, environmentName: String? = nil,
+                              format: EnvExportFormat = .env)
+        throws -> (data: Data, count: Int) {
         let secrets = try list(projectId: projectId, environmentName: environmentName)
-        let released = secrets.filter { !$0.agentAccess.requiresApprovalForAgents }
-        let skipped = secrets.filter { $0.agentAccess.requiresApprovalForAgents }.map(\.name)
-        let text = EnvFileFormat.render(released.map { (name: $0.name, value: $0.value) })
-        return (Data(text.utf8), released.count, skipped)
+        let pairs = secrets.map { (name: $0.name, value: $0.value) }
+        let text = format == .env ? EnvFileFormat.render(pairs) : EnvFileFormat.renderPlain(pairs)
+        return (Data(text.utf8), secrets.count)
     }
 
     // MARK: - Full-vault archive
 
     /// Builds an encrypted archive (envelope `0x03`) of every project, environment
-    /// and secret. Approval-tier secrets are left out (ADR 0018) and named in the
-    /// summary so the caller can warn. Nothing is written to disk here.
+    /// and secret. Nothing is written to disk here.
     public func exportArchive(passphrase: String) throws -> (data: Data, summary: ArchiveExportSummary) {
-        let built = try buildArchivePayload(includeApprovalTier: false)
-        let data = try VaultArchive.seal(built.payload, passphrase: passphrase)
+        let payload = try buildArchivePayload()
+        let data = try VaultArchive.seal(payload, passphrase: passphrase)
         let summary = ArchiveExportSummary(
-            projectCount: built.payload.projectCount,
-            environmentCount: built.payload.environmentCount,
-            secretCount: built.payload.secretCount,
-            skippedNames: built.skipped
+            projectCount: payload.projectCount,
+            environmentCount: payload.environmentCount,
+            secretCount: payload.secretCount
         )
         return (data, summary)
     }
 
     /// Reads the whole vault into an archive payload (values in memory only).
-    private func buildArchivePayload(includeApprovalTier: Bool) throws
-        -> (payload: VaultArchivePayload, skipped: [String]) {
+    private func buildArchivePayload() throws -> VaultArchivePayload {
         let key = try requireKey()
         var projects: [ArchiveProject] = []
-        var skipped: [String] = []
 
         for projectRecord in try store.fetchAllProjects().sorted(by: { $0.name < $1.name }) {
             let environments = try store.fetchAllEnvironments(projectId: projectRecord.id)
@@ -732,11 +701,6 @@ public final class Vault {
             var archivedSecrets: [ArchiveSecret] = []
 
             for secret in try store.fetchAllSecrets(projectId: projectRecord.id).sorted(by: { $0.name < $1.name }) {
-                let policy = AgentAccessPolicy(rawValue: secret.agentAccess) ?? .allowed
-                if !includeApprovalTier && policy.requiresApprovalForAgents {
-                    skipped.append("\(projectRecord.name)/\(secret.name)")
-                    continue
-                }
                 var values: [ArchiveValue] = []
                 for record in try store.fetchAllSecretValues(secretId: secret.id) {
                     let environmentName = record.environmentId.flatMap { environmentNameById[$0] } ?? "Default"
@@ -751,7 +715,7 @@ public final class Vault {
                 }
                 archivedSecrets.append(ArchiveSecret(
                     name: secret.name, description: secret.description, icon: secret.icon,
-                    category: secret.category, agentAccess: secret.agentAccess, values: values
+                    category: secret.category, values: values
                 ))
             }
 
@@ -762,7 +726,7 @@ public final class Vault {
             ))
         }
 
-        return (VaultArchivePayload(createdAt: iso8601(), projects: projects), skipped)
+        return VaultArchivePayload(createdAt: iso8601(), projects: projects)
     }
 
     // MARK: - Automatic backups
@@ -798,7 +762,7 @@ public final class Vault {
     public func createSnapshot(reason: String = "manual") throws -> SnapshotInfo? {
         guard let snapshots else { return nil }
         let key = try requireKey()
-        let payload = try buildArchivePayload(includeApprovalTier: true).payload
+        let payload = try buildArchivePayload()
         return try snapshots.write(payload, key: key, reason: reason,
                                    retention: autoBackupPolicy().retention)
     }
@@ -851,7 +815,6 @@ public final class Vault {
             }
 
             for secret in archived.secrets {
-                let isNewSecret = try store.fetchSecret(name: secret.name, projectId: target.id) == nil
                 for value in secret.values {
                     do {
                         _ = try add(name: secret.name, value: value.value, description: secret.description,
@@ -871,10 +834,6 @@ public final class Vault {
                         summary.failedNames.append("\(archived.name)/\(secret.name)")
                         break
                     }
-                }
-                if isNewSecret, let policy = AgentAccessPolicy(rawValue: secret.agentAccess), policy != .allowed,
-                   try store.fetchSecret(name: secret.name, projectId: target.id) != nil {
-                    try setAgentAccess(name: secret.name, projectId: target.id, policy: policy)
                 }
             }
 
@@ -971,15 +930,11 @@ public final class Vault {
 
     private func secretFromRecord(_ record: SecretRecord, value: String) -> Secret {
         Secret(id: record.id, name: record.name, value: value, description: record.description,
-               icon: record.icon, category: category(from: record), agentAccess: agentAccess(from: record))
+               icon: record.icon, category: category(from: record))
     }
 
     private func category(from record: SecretRecord) -> SecretCategory {
         SecretCategory(rawValue: record.category) ?? .other
-    }
-
-    private func agentAccess(from record: SecretRecord) -> AgentAccessPolicy {
-        AgentAccessPolicy(rawValue: record.agentAccess) ?? .allowed
     }
 
     private func vaultFileURL() -> URL {

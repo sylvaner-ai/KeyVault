@@ -15,9 +15,9 @@ public struct SecretWorkspaceContext {
 }
 
 public final class SecretWorkspace {
-    private let vault: VaultService
+    private let vault: Vault
 
-    public init(vault: VaultService = Vault.shared) {
+    public init(vault: Vault = Vault.shared) {
         self.vault = vault
     }
 
@@ -154,8 +154,6 @@ public final class SecretWorkspace {
             projectName: context.project.name,
             environmentName: context.displayEnvironmentName,
             source: source,
-            agent: nil,
-            peerTeamID: nil,
             action: action
         )
     }

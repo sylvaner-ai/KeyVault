@@ -87,16 +87,16 @@ final class ImportPlanTests: XCTestCase {
         let payload = VaultArchivePayload(createdAt: "now", projects: [
             ArchiveProject(name: "app", environments: [ArchiveEnvironment(name: "Default"),
                                                         ArchiveEnvironment(name: "prod")], secrets: [
-                ArchiveSecret(name: "SAME", category: "other", agentAccess: "allowed",
+                ArchiveSecret(name: "SAME", category: "other",
                               values: [ArchiveValue(environment: "Default", value: "1")]),
-                ArchiveSecret(name: "DIFF", category: "other", agentAccess: "allowed",
+                ArchiveSecret(name: "DIFF", category: "other",
                               values: [ArchiveValue(environment: "Default", value: "new"),
                                        ArchiveValue(environment: "prod", value: "p")]),
-                ArchiveSecret(name: "DIFF2", category: "other", agentAccess: "allowed",
+                ArchiveSecret(name: "DIFF2", category: "other",
                               values: [ArchiveValue(environment: "Default", value: "new2")]),
             ]),
             ArchiveProject(name: "brand-new", environments: [ArchiveEnvironment(name: "Default")], secrets: [
-                ArchiveSecret(name: "X", category: "other", agentAccess: "allowed",
+                ArchiveSecret(name: "X", category: "other",
                               values: [ArchiveValue(environment: "Default", value: "x")]),
             ]),
         ])

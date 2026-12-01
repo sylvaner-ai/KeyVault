@@ -5,7 +5,6 @@ public struct SecretInfo: Codable, Equatable {
     public var description: String?
     public var icon: String?
     public var category: SecretCategory
-    public var agentAccess: AgentAccessPolicy = .allowed
 }
 
 /// A secret found by `Vault.searchSecrets`. Metadata only: it never holds a value.

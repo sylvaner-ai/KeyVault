@@ -1,6 +1,5 @@
 import XCTest
 @testable import LokaliteCore
-@testable import lokalite
 
 /// End-to-end flows across several components: export to a real file, read it
 /// back, and restore into a different vault, as after a reinstall.
@@ -59,9 +58,7 @@ final class CriticalFlowTests: XCTestCase {
         _ = try vault.add(name: "API_KEY", value: "dev-1", description: "key", projectId: app.id, environmentName: "Default")
         _ = try vault.add(name: "API_KEY", value: "prod-1", projectId: app.id, environmentName: "prod")
         _ = try vault.add(name: "TOKEN", value: "t", projectId: app.id, environmentName: "Default")
-        try vault.setAgentAccess(name: "TOKEN", projectId: app.id, policy: .blocked)
-        _ = try vault.add(name: "ASK", value: "never-exported", projectId: app.id, environmentName: "Default")
-        try vault.setAgentAccess(name: "ASK", projectId: app.id, policy: .requiresApproval)
+        _ = try vault.add(name: "ASK", value: "exported-too", projectId: app.id, environmentName: "Default")
         let other = try vault.addProject(name: "other")
         _ = try vault.add(name: "DB_URL", value: "postgres://x", projectId: other.id, environmentName: "Default")
     }
@@ -73,27 +70,25 @@ final class CriticalFlowTests: XCTestCase {
         let built = try source.exportArchive(passphrase: "a long passphrase 1")
         let file = root.appendingPathComponent("vault.lokalite")
         try AtomicFileWriter.write(built.data, to: file)
-        XCTAssertEqual(built.summary.skippedNames, ["app/ASK"])
 
         // "New Mac": a different vault, a different key.
         let target = try makeVault()
         let payload = try VaultArchive.open(try Data(contentsOf: file), passphrase: "a long passphrase 1")
         let plan = try target.planArchiveImport(payload)
         XCTAssertEqual(plan.conflictCount, 0)
-        XCTAssertEqual(plan.newCount, 4)
+        XCTAssertEqual(plan.newCount, 5)
 
         let summary = try target.importArchive(payload)
-        XCTAssertEqual(summary.added, 4)
+        XCTAssertEqual(summary.added, 5)
         XCTAssertEqual(try dump(target, project: "app", environment: "Default"),
-                       ["API_KEY": "dev-1", "TOKEN": "t"])
+                       ["API_KEY": "dev-1", "TOKEN": "t", "ASK": "exported-too"])
         XCTAssertEqual(try dump(target, project: "app", environment: "prod"), ["API_KEY": "prod-1"])
         XCTAssertEqual(try dump(target, project: "other", environment: "Default"), ["DB_URL": "postgres://x"])
-        XCTAssertNil(try dump(target, project: "app", environment: "Default")["ASK"])
 
         // Restoring twice changes nothing and replaces nothing.
         let again = try target.importArchive(payload)
         XCTAssertEqual(again.added, 0)
-        XCTAssertEqual(again.skipped, 4)
+        XCTAssertEqual(again.skipped, 5)
     }
 
     func testWrongPassphraseNeverTouchesTheTargetVault() throws {
@@ -148,30 +143,5 @@ final class CriticalFlowTests: XCTestCase {
         let payload = try vault.readSnapshot(snapshot)
         try vault.importArchive(payload)
         XCTAssertEqual(try dump(vault, project: "app", environment: "Default"), ["PRECIOUS": "do-not-lose"])
-    }
-
-    // MARK: CLI wiring
-
-    func testCommandLineFlagsParse() throws {
-        let backup = try BackupCommand.parse(["--all", "--output", "out.lokalite"])
-        XCTAssertTrue(backup.all)
-        XCTAssertEqual(backup.output, "out.lokalite")
-
-        let restore = try RestoreCommand.parse(["in.lokalite", "--dry-run", "--overwrite"])
-        XCTAssertTrue(restore.dryRun)
-        XCTAssertTrue(restore.overwrite)
-
-        let export = try ExportCommand.parse(["--env", "prod", "--format", "env", "--output", "x.env"])
-        XCTAssertEqual(export.env, "prod")
-        XCTAssertEqual(export.format, "env")
-
-        let config = try SnapshotsCommand.Config.parse(["--keep", "5", "--on"])
-        XCTAssertEqual(config.keep, 5)
-        XCTAssertTrue(config.on)
-    }
-
-    func testInvalidSnapshotSettingsAreRejected() {
-        XCTAssertThrowsError(try SnapshotsCommand.Config.parse(["--keep", "0"]))
-        XCTAssertThrowsError(try SnapshotsCommand.Config.parse(["--on", "--off"]))
     }
 }

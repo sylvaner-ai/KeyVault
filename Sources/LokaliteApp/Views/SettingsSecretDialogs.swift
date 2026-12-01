@@ -52,7 +52,7 @@ struct AppSettingsView: View {
                     }
 
                     if sessionTimeoutSeconds == 0 {
-                        Text("Never keeps the vault unlocked while KeyVault is running, so agent and CLI access stay available without a prompt.")
+                        Text("Never keeps the vault unlocked while KeyVault is running, so you are never asked to unlock.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -153,7 +153,6 @@ struct EditSecretView: View {
     @State private var value: String
     @State private var description: String
     @State private var category: SecretCategory
-    @State private var agentAccess: AgentAccessPolicy
     @State private var revealed = false
     @State private var confirmDelete = false
 
@@ -162,7 +161,6 @@ struct EditSecretView: View {
         _value = State(initialValue: secret.value)
         _description = State(initialValue: secret.description ?? "")
         _category = State(initialValue: secret.category)
-        _agentAccess = State(initialValue: secret.agentAccess)
     }
 
     private var isValid: Bool { !value.isEmpty }
@@ -208,17 +206,6 @@ struct EditSecretView: View {
                     TextField("Description", text: $description)
                 }
 
-                Section {
-                    Picker("Agent access", selection: $agentAccess) {
-                        ForEach(AgentAccessPolicy.editorCases, id: \.self) { policy in
-                            Text(policy.editorLabel).tag(policy)
-                        }
-                    }
-                } header: {
-                    Text("AI Agents")
-                } footer: {
-                    Text(agentAccess.editorHelp)
-                }
             }
             .formStyle(.grouped)
             .navigationTitle("Edit Secret")
@@ -238,8 +225,7 @@ struct EditSecretView: View {
                             name: secret.name,
                             value: value,
                             description: description,
-                            category: category,
-                            agentAccess: agentAccess
+                            category: category
                         )
                         dismiss()
                     }
@@ -248,7 +234,7 @@ struct EditSecretView: View {
                 }
             }
         }
-        .frame(width: 440, height: 340)
+        .frame(width: 440, height: 300)
         .confirmationDialog(
             "Delete \(secret.name)?",
             isPresented: $confirmDelete,
@@ -261,46 +247,6 @@ struct EditSecretView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This cannot be undone.")
-        }
-    }
-}
-
-// MARK: - Agent access presentation
-
-extension AgentAccessPolicy {
-    /// Tiers offered in the editor, ordered by escalating restriction.
-    static var editorCases: [AgentAccessPolicy] { [.allowed, .requiresApproval, .strict, .blocked] }
-
-    var editorLabel: String {
-        switch self {
-        case .allowed: return "Allowed"
-        case .requiresApproval: return "Require approval"
-        case .strict: return "Require approval every time"
-        case .blocked: return "Blocked"
-        }
-    }
-
-    var editorHelp: String {
-        switch self {
-        case .allowed:
-            return "Agents can retrieve this secret through the MCP handoff."
-        case .requiresApproval:
-            return "Agents must pass a Touch ID prompt each session before this secret is released."
-        case .strict:
-            return "Agents must pass a Touch ID prompt on every read — approvals are never remembered."
-        case .blocked:
-            return "Agents are never given this secret."
-        }
-    }
-
-    /// A small indicator shown on the secret detail when access is restricted.
-    /// `nil` for `.allowed` (the default) to avoid badging every secret.
-    var detailBadge: (label: String, symbol: String)? {
-        switch self {
-        case .allowed: return nil
-        case .requiresApproval: return ("Approval", "touchid")
-        case .strict: return ("Strict", "touchid")
-        case .blocked: return ("Blocked", "hand.raised.slash")
         }
     }
 }
