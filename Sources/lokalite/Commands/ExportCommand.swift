@@ -50,7 +50,7 @@ struct ExportCommand: ParsableCommand {
             printApprovalTierSkipNotice(skipped)
             let lines = secrets.map { EnvFileFormat.line(name: $0.name, value: $0.value) }.joined(separator: "\n")
             if let outputPath = output {
-                try (lines + "\n").write(toFile: outputPath, atomically: true, encoding: .utf8)
+                try AtomicFileWriter.write(Data((lines + "\n").utf8), to: URL(fileURLWithPath: outputPath))
                 print("Exported to \(outputPath).")
             } else {
                 print(lines)
@@ -83,7 +83,7 @@ struct ExportCommand: ParsableCommand {
         }
 
         if let outputPath = output {
-            try data.write(to: URL(fileURLWithPath: outputPath))
+            try AtomicFileWriter.write(data, to: URL(fileURLWithPath: outputPath))
             print("Exported to \(outputPath).")
         } else {
             if plain {

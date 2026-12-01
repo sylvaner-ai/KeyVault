@@ -36,7 +36,7 @@ struct BackupCommand: ParsableCommand {
         printApprovalTierSkipNotice(result.skippedNames)
 
         let outputPath = output ?? defaultBackupPath()
-        try result.data.write(to: URL(fileURLWithPath: outputPath))
+        try AtomicFileWriter.write(result.data, to: URL(fileURLWithPath: outputPath))
         print("Encrypted backup of project '\(ctx.project.name)' written to \(outputPath).")
     }
 
