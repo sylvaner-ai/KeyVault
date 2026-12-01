@@ -71,13 +71,15 @@ public final class SnapshotStore {
         guard let combined = box.combined else { throw VaultError.encryptionFailed }
 
         let slug = Self.slug(reason)
-        let name = "snapshot_\(Self.stampFormatter.string(from: now))_\(slug).\(Self.fileExtension)"
+        let name = "snapshot_\(Self.stamp(for: now))_\(slug).\(Self.fileExtension)"
         let url = directory.appendingPathComponent(name)
         let data = header + combined
         try AtomicFileWriter.write(data, to: url)
 
         prune(retention: retention)
-        return SnapshotInfo(fileName: name, url: url, createdAt: now, reason: slug, sizeBytes: data.count)
+        // Read it back from the file name so the result matches what `list()` returns.
+        return Self.info(for: url)
+            ?? SnapshotInfo(fileName: name, url: url, createdAt: now, reason: slug, sizeBytes: data.count)
     }
 
     // MARK: Read
@@ -120,14 +122,11 @@ public final class SnapshotStore {
 
     // MARK: Names
 
-    static let stampFormat = "yyyyMMdd'T'HHmmssSSS'Z'"
-
-    private static var stampFormatter: DateFormatter {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(identifier: "UTC")
-        formatter.dateFormat = stampFormat
-        return formatter
+    /// Milliseconds since 1970, zero-padded so file names sort by time.
+    static func stamp(for date: Date) -> String {
+        let milliseconds = Int((date.timeIntervalSince1970 * 1000).rounded())
+        let digits = String(max(milliseconds, 0))
+        return String(repeating: "0", count: max(0, 15 - digits.count)) + digits
     }
 
     static func slug(_ reason: String) -> String {
@@ -142,7 +141,8 @@ public final class SnapshotStore {
         guard url.pathExtension == fileExtension else { return nil }
         let parts = url.deletingPathExtension().lastPathComponent.components(separatedBy: "_")
         guard parts.count == 3, parts[0] == "snapshot",
-              let date = stampFormatter.date(from: parts[1]) else { return nil }
+              let milliseconds = Double(parts[1]) else { return nil }
+        let date = Date(timeIntervalSince1970: milliseconds / 1000)
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         return SnapshotInfo(fileName: url.lastPathComponent, url: url, createdAt: date,
                             reason: parts[2], sizeBytes: size)
