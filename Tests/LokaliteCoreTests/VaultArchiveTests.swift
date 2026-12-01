@@ -143,6 +143,29 @@ final class VaultArchiveVaultTests: XCTestCase {
         XCTAssertNil(result.data.range(of: Data("prod-key".utf8)))
     }
 
+    func testExportEnvFileRendersEnvironmentAndSkipsApprovalTier() throws {
+        let vault = try makeVault()
+        try populate(vault)
+        let app = try XCTUnwrap(try vault.project(name: "app"))
+
+        let result = try vault.exportEnvFile(projectId: app.id, environmentName: "Default")
+        XCTAssertEqual(result.count, 2)
+        XCTAssertEqual(result.skippedNames, ["LOCKED"])
+        let text = String(decoding: result.data, as: UTF8.self)
+        XCTAssertTrue(text.contains("API_KEY=\"dev-key\""))
+        XCTAssertFalse(text.contains("LOCKED"))
+        XCTAssertFalse(text.contains("prod-key"))
+        XCTAssertEqual(EnvFileFormat.parse(text).count, 2)
+    }
+
+    func testExportEnvFileOfEmptyEnvironmentIsEmpty() throws {
+        let vault = try makeVault()
+        let project = try vault.addProject(name: "empty")
+        let result = try vault.exportEnvFile(projectId: project.id)
+        XCTAssertEqual(result.count, 0)
+        XCTAssertTrue(result.data.isEmpty)
+    }
+
     func testFullRoundTripIntoEmptyVault() throws {
         let source = try makeVault()
         try populate(source)

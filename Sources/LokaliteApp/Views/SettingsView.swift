@@ -30,6 +30,7 @@ struct SettingsView: View {
         case projectAppearance(Project?)
         case environmentAppearance(VaultEnvironment)
         case importEnv(ImportEnvRequest)
+        case export
 
         var id: String {
             switch self {
@@ -40,6 +41,7 @@ struct SettingsView: View {
             case .projectAppearance(let project): "project-\(project?.id ?? "new")"
             case .environmentAppearance(let environment): "environment-\(environment.id)"
             case .importEnv(let request): "import-env-\(request.id)"
+            case .export: "export"
             }
         }
     }
@@ -115,6 +117,8 @@ struct SettingsView: View {
                 EnvironmentAppearanceView(environment: environment).environment(vault)
             case .importEnv(let request):
                 ImportEnvView(request: request).environment(vault)
+            case .export:
+                ExportView().environment(vault)
             }
         }
         .confirmationDialog(
@@ -374,14 +378,20 @@ struct SettingsView: View {
                 .padding(.horizontal, 14)
                 .padding(.top, 8)
 
-            // Expanded: Activity and Settings share one row. Collapsed: stacked icons.
+            // Expanded: Activity, Export and Settings share one row. Collapsed: stacked icons.
             Group {
                 if compact {
-                    VStack(spacing: 0) { activityButton(compact: true); settingsButton(compact: true) }
+                    VStack(spacing: 0) {
+                        activityButton(compact: true)
+                        exportButton(compact: true)
+                        settingsButton(compact: true)
+                    }
                 } else {
                     // Both icon-only; the tooltips carry the names.
                     HStack(spacing: 4) {
                         activityButton(compact: true)
+                        Spacer()
+                        exportButton(compact: true)
                         Spacer()
                         settingsButton(compact: true)
                     }
@@ -400,6 +410,13 @@ struct SettingsView: View {
                             isSelected: pane == .activity) {
             pane = .activity
         }
+    }
+
+    private func exportButton(compact: Bool) -> some View {
+        sidebarFooterButton("Export (⇧⌘E)", systemImage: "square.and.arrow.up", compact: compact, isSelected: false) {
+            presentedSheet = .export
+        }
+        .keyboardShortcut("e", modifiers: [.command, .shift])
     }
 
     private func settingsButton(compact: Bool) -> some View {

@@ -558,6 +558,18 @@ public final class Vault {
         return json
     }
 
+    /// Plaintext `.env` content for one environment. Approval-tier secrets are
+    /// left out (ADR 0018) and named so the caller can warn. The caller decides
+    /// where to write it (use `AtomicFileWriter`, owner-only permissions).
+    public func exportEnvFile(projectId: String, environmentName: String? = nil)
+        throws -> (data: Data, count: Int, skippedNames: [String]) {
+        let secrets = try list(projectId: projectId, environmentName: environmentName)
+        let released = secrets.filter { !$0.agentAccess.requiresApprovalForAgents }
+        let skipped = secrets.filter { $0.agentAccess.requiresApprovalForAgents }.map(\.name)
+        let text = EnvFileFormat.render(released.map { (name: $0.name, value: $0.value) })
+        return (Data(text.utf8), released.count, skipped)
+    }
+
     // MARK: - Full-vault archive
 
     /// Builds an encrypted archive (envelope `0x03`) of every project, environment

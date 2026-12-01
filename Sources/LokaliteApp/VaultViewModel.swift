@@ -598,6 +598,43 @@ final class VaultViewModel {
         }
     }
 
+    // MARK: - Export
+
+    /// Outcome of an export, shown to the user. Never contains secret values.
+    struct ExportReport {
+        let destination: URL
+        let itemCount: Int
+        let detail: String
+        let skippedNames: [String]
+    }
+
+    /// Writes the selected environment as a plaintext `.env` file (owner-only, atomic).
+    func exportSelectedEnvironment(to url: URL) throws -> ExportReport {
+        renewSession()
+        guard let project = selectedProject else { throw VaultError.noActiveProject }
+        let environmentName = selectedEnvironment?.name ?? project.activeEnvironment
+        let result = try Vault.shared.exportEnvFile(projectId: project.id, environmentName: environmentName)
+        try AtomicFileWriter.write(result.data, to: url)
+        return ExportReport(
+            destination: url, itemCount: result.count,
+            detail: "\(project.name) · \(environmentName ?? "Default") · plaintext .env",
+            skippedNames: result.skippedNames
+        )
+    }
+
+    /// Writes every project, environment and secret as a passphrase-encrypted archive.
+    func exportFullArchive(passphrase: String, to url: URL) throws -> ExportReport {
+        renewSession()
+        let result = try Vault.shared.exportArchive(passphrase: passphrase)
+        try AtomicFileWriter.write(result.data, to: url)
+        let summary = result.summary
+        return ExportReport(
+            destination: url, itemCount: summary.secretCount,
+            detail: "\(summary.projectCount) projects · \(summary.environmentCount) environments · encrypted archive",
+            skippedNames: summary.skippedNames
+        )
+    }
+
     // MARK: - Clipboard
 
     enum CopyFormat {

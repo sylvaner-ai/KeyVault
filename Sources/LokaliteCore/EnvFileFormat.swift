@@ -10,6 +10,12 @@ public enum EnvFileFormat {
         return "\(name)=\"\(escaped)\""
     }
 
+    /// Renders pairs as the text of a `.env` file (one line each, trailing newline).
+    public static func render(_ pairs: [(name: String, value: String)]) -> String {
+        guard !pairs.isEmpty else { return "" }
+        return pairs.map { line(name: $0.name, value: $0.value) }.joined(separator: "\n") + "\n"
+    }
+
     /// Parse the contents of a `.env` file into ordered key/value pairs.
     /// Skips blank lines and `#` comments, strips an optional `export ` prefix,
     /// unwraps single/double quotes, and drops trailing ` #` comments on bare values.

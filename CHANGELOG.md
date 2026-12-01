@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Export** button in the sidebar (⇧⌘E). It exports the selected environment as a plaintext `.env` (explicit confirmation, owner-only file) or the whole vault as an encrypted archive (passphrase typed twice, 12 characters minimum). The result screen shows the destination, the item count and any secrets left out; a failure writes nothing.
 - `lokalite backup --all` writes one encrypted archive (format `0x03`) of every project, environment and secret, with a confirmed passphrase. Argon2id + AES-256-GCM; the header is authenticated and out-of-range key-derivation settings are refused on read. Approval-tier secrets stay excluded and are listed.
 - `lokalite restore` reads full-vault archives. Missing projects and environments are created, existing secrets are kept unless `--overwrite` is passed, and invalid names are reported instead of aborting. Older single-project backups (`0x02`) still restore as before.
 
