@@ -30,6 +30,19 @@ public enum EnvFileFormat {
         }.joined(separator: "\n") + "\n"
     }
 
+    /// Renders a whole project as one `.txt`: a `# [environment]` comment line, then that
+    /// environment's `NAME=value` lines, with a blank line between environments. Both
+    /// parsers skip the `#` lines, so the file reads back as one flat list of keys.
+    public static func renderProject(
+        _ sections: [(environment: String, pairs: [(name: String, value: String)])]
+    ) -> String {
+        sections.filter { !$0.pairs.isEmpty }.map { section in
+            let title = section.environment.replacingOccurrences(of: "\n", with: " ")
+                .replacingOccurrences(of: "\r", with: " ")
+            return "# [\(title)]\n" + renderPlain(section.pairs)
+        }.joined(separator: "\n")
+    }
+
     private static func isPlainSafe(_ value: String) -> Bool {
         guard let first = value.first, first != "\"", first != "'", first != "`" else { return false }
         return !value.contains { char in

@@ -10,9 +10,10 @@ struct ExportView: View {
     @Environment(\.dismiss) private var dismiss
 
     private enum Kind: String, CaseIterable, Identifiable {
-        case envFile = "Environment (.env)"
-        case txtFile = "Environment (.txt)"
-        case archive = "Whole vault (encrypted)"
+        case envFile = "Env (.env)"
+        case txtFile = "Env (.txt)"
+        case projectTxt = "Project (.txt)"
+        case archive = "Vault (encrypted)"
         var id: String { rawValue }
     }
 
@@ -34,7 +35,7 @@ struct ExportView: View {
     private var canExport: Bool {
         guard !isWorking else { return false }
         switch kind {
-        case .envFile, .txtFile:
+        case .envFile, .txtFile, .projectTxt:
             return vault.selectedProject != nil && confirmedPlaintext
         case .archive:
             return passphrase.count >= 12 && passphrase == confirmation
@@ -66,7 +67,7 @@ struct ExportView: View {
             .labelsHidden()
 
             switch kind {
-            case .envFile, .txtFile: envSection
+            case .envFile, .txtFile, .projectTxt: envSection
             case .archive: archiveSection
             }
 
@@ -93,8 +94,13 @@ struct ExportView: View {
     private var envSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let project = vault.selectedProject {
-                Text("\(project.name) · \(vault.selectedEnvironment?.name ?? vault.selectedProject?.activeEnvironment ?? "Default") · \(vault.secrets.count) secrets")
-                    .font(.subheadline)
+                if kind == .projectTxt {
+                    Text("\(project.name) · \(vault.environments.count) environments")
+                        .font(.subheadline)
+                } else {
+                    Text("\(project.name) · \(vault.selectedEnvironment?.name ?? vault.selectedProject?.activeEnvironment ?? "Default") · \(vault.secrets.count) secrets")
+                        .font(.subheadline)
+                }
             } else {
                 Text("Select a project first.").foregroundStyle(.secondary)
             }
@@ -157,6 +163,9 @@ struct ExportView: View {
         let panel = NSSavePanel()
         panel.canCreateDirectories = true
         switch kind {
+        case .projectTxt:
+            panel.nameFieldStringValue = "\(vault.selectedProject?.name ?? "secrets").txt"
+            panel.message = "Choose where to save the plaintext .txt file."
         case .envFile, .txtFile:
             let project = vault.selectedProject?.name ?? "secrets"
             let env = vault.selectedEnvironment?.name ?? vault.selectedProject?.activeEnvironment ?? "Default"
@@ -175,6 +184,8 @@ struct ExportView: View {
         defer { isWorking = false }
         do {
             switch kind {
+            case .projectTxt:
+                report = try vault.exportSelectedProject(to: url)
             case .envFile, .txtFile:
                 report = try vault.exportSelectedEnvironment(to: url, format: kind == .txtFile ? .txt : .env)
             case .archive:

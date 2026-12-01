@@ -672,6 +672,22 @@ public final class Vault {
         return (Data(text.utf8), secrets.count)
     }
 
+    /// Plaintext `.txt` of every environment of one project, one `# [environment]`
+    /// section each. Environments without secrets are left out.
+    public func exportProjectTextFile(projectId: String)
+        throws -> (data: Data, count: Int, environmentCount: Int) {
+        var sections: [(environment: String, pairs: [(name: String, value: String)])] = []
+        var count = 0
+        for environment in try listEnvironments(projectId: projectId) {
+            let secrets = try list(projectId: projectId, environmentName: environment.name)
+            guard !secrets.isEmpty else { continue }
+            count += secrets.count
+            sections.append((environment: environment.name,
+                             pairs: secrets.map { (name: $0.name, value: $0.value) }))
+        }
+        return (Data(EnvFileFormat.renderProject(sections).utf8), count, sections.count)
+    }
+
     // MARK: - Full-vault archive
 
     /// Builds an encrypted archive (envelope `0x03`) of every project, environment

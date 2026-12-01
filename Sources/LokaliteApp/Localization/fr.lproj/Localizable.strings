@@ -155,8 +155,10 @@
 "Version" = "Version";
 "The file contains your secret values in clear text. Delete it once you are done." = "Le fichier contient vos secrets en clair. Supprimez-le dès que vous avez terminé.";
 "Every project, environment and secret, encrypted with a passphrase you choose (Argon2id + AES-256-GCM)." = "Tous les projets, environnements et secrets, chiffrés avec un mot de passe de votre choix (Argon2id + AES-256-GCM).";
-"Environment (.env)" = "Environnement (.env)";
-"Environment (.txt)" = "Environnement (.txt)";
+"Env (.env)" = "Env (.env)";
+"Env (.txt)" = "Env (.txt)";
+"Project (.txt)" = "Projet (.txt)";
+"Vault (encrypted)" = "Coffre (chiffré)";
 "Choose where to save the plaintext .txt file." = "Choisissez où enregistrer le fichier .txt en clair.";
 "Import keys — new project" = "Importer des clés — nouveau projet";
 "Import keys" = "Importer des clés";

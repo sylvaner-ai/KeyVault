@@ -712,6 +712,18 @@ final class VaultViewModel {
         )
     }
 
+    /// Writes every environment of the selected project as one plaintext `.txt` (owner-only, atomic).
+    func exportSelectedProject(to url: URL) throws -> ExportReport {
+        renewSession()
+        guard let project = selectedProject else { throw VaultError.noActiveProject }
+        let result = try Vault.shared.exportProjectTextFile(projectId: project.id)
+        try AtomicFileWriter.write(result.data, to: url)
+        return ExportReport(
+            destination: url, itemCount: result.count,
+            detail: "\(project.name) · \(result.environmentCount) environments · plaintext .txt"
+        )
+    }
+
     /// Writes every project, environment and secret as a passphrase-encrypted archive.
     func exportFullArchive(passphrase: String, to url: URL) throws -> ExportReport {
         renewSession()
