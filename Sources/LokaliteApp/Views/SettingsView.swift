@@ -31,6 +31,7 @@ struct SettingsView: View {
         case environmentAppearance(VaultEnvironment)
         case importEnv(ImportEnvRequest)
         case export
+        case restore
 
         var id: String {
             switch self {
@@ -42,6 +43,7 @@ struct SettingsView: View {
             case .environmentAppearance(let environment): "environment-\(environment.id)"
             case .importEnv(let request): "import-env-\(request.id)"
             case .export: "export"
+            case .restore: "restore"
             }
         }
     }
@@ -119,6 +121,8 @@ struct SettingsView: View {
                 ImportEnvView(request: request).environment(vault)
             case .export:
                 ExportView().environment(vault)
+            case .restore:
+                RestoreView().environment(vault)
             }
         }
         .confirmationDialog(
@@ -316,6 +320,9 @@ struct SettingsView: View {
                     }
                     Button("Import from .env…") {
                         beginImportFromEnv(mode: .createProject)
+                    }
+                    Button("Restore from archive…") {
+                        presentedSheet = .restore
                     }
                 } label: {
                     // Small plate button: it sits on the "Projects" section label,
@@ -605,6 +612,13 @@ struct SettingsView: View {
                 .buttonStyle(LinkButtonStyle(tone: .brand))
                 .font(.system(size: 13, weight: .medium))
                 .help("Pick an existing .env file (or its folder) to create a project from it")
+
+                Button("Restore from archive") {
+                    presentedSheet = .restore
+                }
+                .buttonStyle(LinkButtonStyle(tone: .brand))
+                .font(.system(size: 13, weight: .medium))
+                .help("Restore a full-vault archive, for example after reinstalling or changing Mac")
             }
 
             // Onboarding replaces the whole dashboard, sidebar included, so without

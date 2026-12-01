@@ -348,6 +348,89 @@ public final class Vault {
         return ImportSummary(added: added, updated: updated, skipped: skipped)
     }
 
+    /// Same as `importEnv(pairs:projectId:environmentName:overwrite:)` but only the
+    /// names in `overwriteNames` are replaced; every other existing secret is kept.
+    @discardableResult
+    public func importEnv(
+        pairs: [(name: String, value: String)],
+        projectId: String,
+        environmentName: String?,
+        overwriteNames: Set<String>
+    ) throws -> ImportSummary {
+        var added = 0, updated = 0, skipped = 0
+        for (name, value) in pairs {
+            do {
+                _ = try add(name: name, value: value, projectId: projectId, environmentName: environmentName)
+                added += 1
+            } catch VaultError.secretAlreadyExists {
+                if overwriteNames.contains(name) {
+                    _ = try set(name: name, value: value, projectId: projectId, environmentName: environmentName)
+                    updated += 1
+                } else {
+                    skipped += 1
+                }
+            }
+        }
+        return ImportSummary(added: added, updated: updated, skipped: skipped)
+    }
+
+    /// Preview of importing `.env` pairs into one environment. Writes nothing.
+    public func planEnvImport(
+        pairs: [(name: String, value: String)],
+        projectId: String,
+        environmentName: String? = nil
+    ) throws -> ImportPlan {
+        let key = try requireKey()
+        guard let projectRecord = try store.fetchProject(id: projectId) else {
+            throw VaultError.projectNotFound(projectId)
+        }
+        let resolvedName = environmentName ?? projectRecord.activeEnvironment ?? "Default"
+        let environmentId = try resolveEnvironmentId(name: resolvedName, projectId: projectId)
+        let items = try pairs.map { pair in
+            ImportPlanItem(
+                key: ImportItemKey.make(project: projectRecord.name, environment: resolvedName, name: pair.name),
+                project: projectRecord.name, environment: resolvedName, name: pair.name,
+                status: try importStatus(name: pair.name, value: pair.value, projectId: projectId,
+                                         environmentId: environmentId, key: key)
+            )
+        }
+        return ImportPlan(items: items)
+    }
+
+    /// Preview of restoring a decrypted archive. Writes nothing.
+    public func planArchiveImport(_ payload: VaultArchivePayload) throws -> ImportPlan {
+        let key = try requireKey()
+        var items: [ImportPlanItem] = []
+        for archived in payload.projects {
+            let existing = try store.fetchProject(name: archived.name)
+            for secret in archived.secrets {
+                for value in secret.values {
+                    let status: ImportStatus
+                    if let existing, let environment = try store.fetchEnvironment(name: value.environment, projectId: existing.id) {
+                        status = try importStatus(name: secret.name, value: value.value, projectId: existing.id,
+                                                  environmentId: environment.id, key: key)
+                    } else {
+                        status = .new
+                    }
+                    items.append(ImportPlanItem(
+                        key: ImportItemKey.make(project: archived.name, environment: value.environment, name: secret.name),
+                        project: archived.name, environment: value.environment, name: secret.name, status: status
+                    ))
+                }
+            }
+        }
+        return ImportPlan(items: items)
+    }
+
+    private func importStatus(name: String, value: String, projectId: String,
+                              environmentId: String?, key: SymmetricKey) throws -> ImportStatus {
+        guard let secret = try store.fetchSecret(name: name, projectId: projectId),
+              let record = try store.fetchSecretValue(secretId: secret.id, environmentId: environmentId) else {
+            return .new
+        }
+        return try VaultCrypto.decrypt(record.encryptedValue, using: key) == value ? .unchanged : .conflict
+    }
+
     /// Creates a project from parsed `.env` pairs and imports them, making the
     /// new project the active project. A non-Default `environmentName` renames
     /// the auto-created Default rather than leaving an empty one behind, so the
@@ -632,10 +715,11 @@ public final class Vault {
 
     /// Applies a decrypted archive. Missing projects and environments are created.
     /// A secret that already exists in the target environment is kept unless
-    /// `overwrite` is set, so nothing is replaced silently. Invalid entries are
+    /// `overwrite` is set or its key is in `overwriteKeys`, so nothing is replaced silently. Invalid entries are
     /// reported in `failedNames` instead of aborting the whole import.
     @discardableResult
-    public func importArchive(_ payload: VaultArchivePayload, overwrite: Bool = false) throws -> ArchiveImportSummary {
+    public func importArchive(_ payload: VaultArchivePayload, overwrite: Bool = false,
+                              overwriteKeys: Set<String> = []) throws -> ArchiveImportSummary {
         var summary = ArchiveImportSummary()
 
         for archived in payload.projects {
@@ -669,7 +753,8 @@ public final class Vault {
                                     projectId: target.id, environmentName: value.environment)
                         summary.added += 1
                     } catch VaultError.secretAlreadyExists {
-                        if overwrite {
+                        let key = ImportItemKey.make(project: archived.name, environment: value.environment, name: secret.name)
+                        if overwrite || overwriteKeys.contains(key) {
                             _ = try set(name: secret.name, value: value.value,
                                         projectId: target.id, environmentName: value.environment)
                             summary.updated += 1

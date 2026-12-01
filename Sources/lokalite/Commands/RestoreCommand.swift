@@ -14,6 +14,9 @@ struct RestoreCommand: ParsableCommand {
     @Flag(name: .long, help: "Overwrite existing secrets instead of skipping them.")
     var overwrite = false
 
+    @Flag(name: .long, help: "Full-vault archives only: show what would change without writing anything.")
+    var dryRun = false
+
     @Option(name: .shortAndLong, help: "Project name. Defaults to the active project.")
     var project: String?
 
@@ -39,6 +42,11 @@ struct RestoreCommand: ParsableCommand {
         if VaultArchive.isArchive(envelope) {
             try restoreArchive(envelope, passphrase: passphrase)
             return
+        }
+
+        if dryRun {
+            print("--dry-run needs a full-vault archive (made with `backup --all`).")
+            throw ExitCode.failure
         }
 
         let secrets: [String: String]
@@ -93,6 +101,23 @@ struct RestoreCommand: ParsableCommand {
             throw ExitCode.failure
         }
         print("Archive: \(payload.projectCount) projects, \(payload.environmentCount) environments, \(payload.secretCount) secrets.")
+
+        let plan = try withVault { try $0.planArchiveImport(payload) }
+        print("Preview: \(plan.newCount) new, \(plan.unchangedCount) identical, \(plan.conflictCount) with a different value.")
+        for item in plan.conflicts {
+            print("  differs: \(item.project) / \(item.environment) / \(item.name)")
+        }
+        if dryRun {
+            print("Dry run: nothing was written.")
+            return
+        }
+        if overwrite && plan.conflictCount > 0 {
+            print("--overwrite will replace \(plan.conflictCount) existing values. Type 'yes' to continue: ", terminator: "")
+            guard readLine() == "yes" else {
+                print("Cancelled. Nothing was written.")
+                return
+            }
+        }
 
         let summary = try withVault { try $0.importArchive(payload, overwrite: overwrite) }
 

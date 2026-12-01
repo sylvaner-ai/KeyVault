@@ -529,6 +529,61 @@ final class VaultViewModel {
         }
     }
 
+    /// Same as `importEnv(... overwrite:)` but replaces only the named secrets.
+    @discardableResult
+    func importEnv(pairs: [(name: String, value: String)], projectId: String,
+                   environmentName: String, overwriteNames: Set<String>) -> ImportSummary? {
+        renewSession()
+        do {
+            let summary = try Vault.shared.importEnv(pairs: pairs, projectId: projectId,
+                                                     environmentName: environmentName,
+                                                     overwriteNames: overwriteNames)
+            reloadSecrets()
+            reloadDashboardSummaries()
+            return summary
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// Preview of a `.env` import into an existing project. Writes nothing.
+    func planEnvImport(pairs: [(name: String, value: String)], projectId: String,
+                       environmentName: String) -> ImportPlan? {
+        renewSession()
+        do {
+            return try Vault.shared.planEnvImport(pairs: pairs, projectId: projectId,
+                                                  environmentName: environmentName)
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// Preview of restoring a decrypted archive. Writes nothing.
+    func planArchiveImport(_ payload: VaultArchivePayload) -> ImportPlan? {
+        renewSession()
+        do {
+            return try Vault.shared.planArchiveImport(payload)
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// Applies a decrypted archive; only the conflicts in `overwriteKeys` are replaced.
+    func restoreArchive(_ payload: VaultArchivePayload, overwriteKeys: Set<String>) -> ArchiveImportSummary? {
+        renewSession()
+        do {
+            let summary = try Vault.shared.importArchive(payload, overwriteKeys: overwriteKeys)
+            refresh()
+            return summary
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
     /// Create a project from parsed `.env` pairs. A non-Default environment name
     /// renames the auto-created Default rather than leaving an empty one behind.
     @discardableResult
