@@ -57,6 +57,7 @@ struct MainWindow: View {
                 }
             }
         }
+        .ignoresSafeArea(.container, edges: .top)
         .tint(.brand)
         .frame(minWidth: 900, minHeight: 540)
         .preferredColorScheme(vault.colorScheme)
@@ -155,6 +156,9 @@ struct LockedView: View {
 // MARK: - Barre latérale
 
 struct ProjectSidebar: View {
+    /// Même hauteur que le pied de la liste : les deux filets du bas sont alignés.
+    static let footerHeight: CGFloat = 38
+
     @Environment(VaultViewModel.self) private var vault
     @Binding var sheet: MainSheet?
     @Binding var projectToDelete: Project?
@@ -174,7 +178,7 @@ struct ProjectSidebar: View {
                     }
                 }
                 .padding(.horizontal, 10)
-                .padding(.top, 46)
+                .padding(.top, 44)
             }
             Divider()
             Button {
@@ -188,7 +192,7 @@ struct ProjectSidebar: View {
             .foregroundStyle(Color.brand)
             .keyboardShortcut("n", modifiers: [.command, .shift])
             .padding(.horizontal, 18)
-            .padding(.vertical, 12)
+            .frame(height: Self.footerHeight)
         }
         .background(Color.sidebarWash.ignoresSafeArea())
     }
@@ -278,13 +282,17 @@ struct SecretsPane: View {
                 Divider()
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if !vault.secrets.isEmpty {
-                    Divider()
-                    Text("Entrée : copier · Espace : afficher · Suppr : supprimer")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                        .padding(.vertical, 7)
+                Divider()
+                Group {
+                    if vault.secrets.isEmpty {
+                        Color.clear
+                    } else {
+                        Text("Entrée : copier · Espace : afficher · Suppr : supprimer")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                    }
                 }
+                .frame(height: ProjectSidebar.footerHeight)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             Divider()
@@ -370,6 +378,7 @@ struct SecretsPane: View {
                         .frame(width: 24, height: 24)
                 }
                 .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
                 .keyboardShortcut("l", modifiers: .command)
                 .help("Verrouiller (⌘L)")
             }
@@ -386,7 +395,7 @@ struct SecretsPane: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 22)
+        .padding(.top, 26)
         .padding(.bottom, 14)
     }
 
@@ -457,7 +466,7 @@ struct SecretsPane: View {
             }
             .font(.caption.weight(.medium))
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 30)
             .padding(.vertical, 6)
             Divider()
             ScrollViewReader { proxy in
@@ -481,7 +490,8 @@ struct SecretsPane: View {
                             .id(secret.id)
                         }
                     }
-                    .padding(6)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 6)
                 }
                 .onChange(of: selection) { _, id in
                     if let id { proxy.scrollTo(id) }
@@ -567,6 +577,7 @@ struct SecretsPane: View {
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
+        .foregroundStyle(.secondary)
         .fixedSize()
         .help("Importer, exporter, historique, réglages")
     }
@@ -749,7 +760,9 @@ struct SecretInspector: View {
                 .buttonStyle(SoftButtonStyle(role: .destructive))
             }
         }
-        .padding(16)
+        .padding(.horizontal, 16)
+        .padding(.top, 28)
+        .padding(.bottom, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 

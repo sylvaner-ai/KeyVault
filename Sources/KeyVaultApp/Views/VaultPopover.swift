@@ -113,7 +113,6 @@ struct VaultPopover: View {
     private var unlockedView: some View {
         VStack(spacing: 0) {
             header
-            Divider()
             searchBar
             Divider()
             list
@@ -140,24 +139,25 @@ struct VaultPopover: View {
                 Label(vault.selectedProject?.name ?? "Aucun projet",
                       systemImage: vault.selectedProject?.icon ?? "folder")
                     .fontWeight(.semibold)
+                    .foregroundStyle(Color.primary)
                     .lineLimit(1)
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
             .help("Changer de projet")
 
-            Menu {
-                ForEach(vault.environments) { env in
-                    Button(env.name) { vault.makeEnvironmentActive(env) }
-                }
-            } label: {
-                EnvironmentPill(name: vault.selectedEnvironment?.name ?? StandardEnvironment.prod)
-            }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
-            .help("Changer d'environnement")
+            Spacer(minLength: 8)
 
-            Spacer()
+            EnvironmentSwitch(selection: Binding(
+                get: { vault.selectedEnvironment?.name ?? StandardEnvironment.prod },
+                set: { name in
+                    if let env = vault.environments.first(where: { $0.name == name }) {
+                        vault.makeEnvironmentActive(env)
+                    }
+                }
+            ))
+            .frame(width: 112)
+            .help("Environnement affiché")
 
             Button {
                 openManageWindow()
@@ -165,6 +165,7 @@ struct VaultPopover: View {
                 Image(systemName: "arrow.up.forward.app")
             }
             .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
             .help("Ouvrir la fenêtre KeyVault (⌘O)")
             .keyboardShortcut("o", modifiers: .command)
 
@@ -174,11 +175,13 @@ struct VaultPopover: View {
                 Image(systemName: "lock")
             }
             .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
             .help("Verrouiller (⌘L)")
             .keyboardShortcut("l", modifiers: .command)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 10)
+        .padding(.top, 10)
+        .padding(.bottom, 2)
     }
 
     private var searchBar: some View {
@@ -271,7 +274,7 @@ struct VaultPopover: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 10)
                     .padding(.bottom, 8)
                 }
                 .onChange(of: selectedIndex) { _, _ in
@@ -287,6 +290,7 @@ struct VaultPopover: View {
         return HStack(spacing: 10) {
             Image(systemName: "key.fill")
                 .font(.caption)
+                .foregroundStyle(isSelected ? Color.white : Color.brand)
                 .frame(width: 22, height: 22)
                 .background((isSelected ? Color.white : Color.brand).opacity(0.18), in: RoundedRectangle(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 1) {
