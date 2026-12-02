@@ -58,7 +58,8 @@ final class SecretListingTests: XCTestCase {
         XCTAssertEqual(hits.first(where: { $0.projectName == "shop" })?.projectIcon, "cart")
         XCTAssertFalse(String(describing: hits).contains("sk-live-123"))
 
-        XCTAssertEqual(try vault.searchSecrets(query: "paiements").map(\.name), ["STRIPE_KEY"])
+        // One hit per environment that holds a value: STRIPE_KEY exists in Dev and Prod.
+        XCTAssertEqual(try vault.searchSecrets(query: "paiements").map(\.name), ["STRIPE_KEY", "STRIPE_KEY"])
         XCTAssertEqual(try vault.searchSecrets(query: "stripe key").count, 2)
         XCTAssertTrue(try vault.searchSecrets(query: "   ").isEmpty)
         XCTAssertTrue(try vault.searchSecrets(query: "postgres").isEmpty, "values are not searchable")
