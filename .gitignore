@@ -14,3 +14,7 @@ xcuserdata/
 **/_prototype-*
 **/_spike/**
 # doctier:end
+
+# graphify : seuls graph.json et GRAPH_REPORT.md sont versionnés
+graphify-out/cache/
+graphify-out/graph.html
