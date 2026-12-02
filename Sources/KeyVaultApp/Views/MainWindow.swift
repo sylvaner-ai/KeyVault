@@ -56,7 +56,8 @@ struct MainWindow: View {
             }
         }
         .tint(.brand)
-        .frame(minWidth: 980, minHeight: 540)
+        .toolbarBackground(.hidden, for: .windowToolbar)
+        .frame(minWidth: 900, minHeight: 540)
         .preferredColorScheme(vault.colorScheme)
         .onAppear {
             if vault.isLocked { vault.unlock() }
@@ -158,48 +159,75 @@ struct ProjectSidebar: View {
     @Binding var projectToDelete: Project?
 
     var body: some View {
-        List(selection: Binding<Project.ID?>(
-            get: { vault.selectedProject?.id },
-            set: { id in
-                if let project = vault.projects.first(where: { $0.id == id }) {
-                    vault.selectProject(project)
-                }
-            }
-        )) {
-            Section("Projets") {
-                ForEach(vault.projects) { project in
-                    Label {
-                        Text(project.name)
-                    } icon: {
-                        Image(systemName: project.icon ?? "folder").foregroundStyle(Color.brand)
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: 2) {
+                    ForEach(vault.projects) { project in
+                        ProjectRow(
+                            project: project,
+                            isSelected: vault.selectedProject?.id == project.id,
+                            onSelect: { vault.selectProject(project) },
+                            onEdit: { sheet = .editProject(project) },
+                            onDelete: { projectToDelete = project }
+                        )
                     }
-                    .tag(project.id)
-                        .contextMenu {
-                            Button("Modifier le projet…") { sheet = .editProject(project) }
-                            Divider()
-                            Button("Supprimer le projet…", role: .destructive) {
-                                projectToDelete = project
-                            }
-                        }
                 }
+                .padding(.horizontal, 10)
+                .padding(.top, 6)
             }
-        }
-        .listStyle(.sidebar)
-        .scrollContentBackground(.hidden)
-        .background(Color.sidebarWash)
-        .safeAreaInset(edge: .bottom) {
+            Divider()
             Button {
                 sheet = .newProject
             } label: {
                 Label("Nouveau projet", systemImage: "plus")
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.plain)
             .foregroundStyle(Color.brand)
             .keyboardShortcut("n", modifiers: [.command, .shift])
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
         }
+        .background(Color.sidebarWash.ignoresSafeArea())
+    }
+}
+
+private struct ProjectRow: View {
+    let project: Project
+    let isSelected: Bool
+    let onSelect: () -> Void
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: project.icon ?? "folder")
+                .foregroundStyle(Color.brand)
+                .frame(width: 20)
+            Text(project.name)
+                .fontWeight(isSelected ? .semibold : .regular)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(background, in: RoundedRectangle(cornerRadius: 8))
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .onTapGesture(perform: onSelect)
+        .contextMenu {
+            Button("Modifier le projet…", action: onEdit)
+            Divider()
+            Button("Supprimer le projet…", role: .destructive, action: onDelete)
+        }
+    }
+
+    private var background: Color {
+        if isSelected { return Color.brand.opacity(0.18) }
+        return hovering ? Color.primary.opacity(0.05) : Color.clear
     }
 }
 
@@ -216,6 +244,7 @@ struct SecretsPane: View {
     @State private var secretToDelete: Secret?
     @State private var toast: String?
     @FocusState private var listFocused: Bool
+    @FocusState private var searchFocused: Bool
 
     private static let nameColumnWidth: CGFloat = 230
     private static let detailWidth: CGFloat = 300
@@ -240,19 +269,37 @@ struct SecretsPane: View {
     // Le panneau de détail est toujours là : l'ouvrir et le fermer ferait bouger toute la zone centrale.
     var body: some View {
         HStack(spacing: 0) {
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 0) {
+                header
+                Divider()
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if !vault.secrets.isEmpty {
+                    Divider()
+                    Text("Entrée : copier · Espace : afficher · Suppr : supprimer")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .padding(.vertical, 7)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             Divider()
             detailPanel
                 .frame(width: Self.detailWidth)
                 .frame(maxHeight: .infinity)
                 .background(Color.cardWash)
         }
-        .background(Color.canvasWash)
-        .navigationTitle(vault.selectedProject?.name ?? "KeyVault")
-        .navigationSubtitle(subtitle)
-        .searchable(text: $query, placement: .toolbar, prompt: "Rechercher")
+        .background(Color.canvasWash.ignoresSafeArea())
+        .navigationTitle("KeyVault")
+        .toolbar(removing: .title)
         .toolbar { toolbarContent }
+        .background {
+            Button("") { searchFocused = true }
+                .keyboardShortcut("f", modifiers: .command)
+                .frame(width: 0, height: 0)
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
         .overlay(alignment: .bottom) {
             ZStack {
                 if let toast { CopiedToast(message: toast) }
@@ -282,6 +329,81 @@ struct SecretsPane: View {
         } message: { _ in
             Text("Cette action est irréversible. Une sauvegarde automatique est créée si elle est activée.")
         }
+    }
+
+    // MARK: En-tête
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                Image(systemName: vault.selectedProject?.icon ?? "folder")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 38, height: 38)
+                    .background(Color.brandGradient, in: RoundedRectangle(cornerRadius: 10))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(vault.selectedProject?.name ?? "KeyVault")
+                        .font(.title2.weight(.semibold))
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 12)
+                EnvironmentSwitch(selection: environmentBinding)
+                    .frame(width: 132)
+                    .help("Environnement affiché")
+            }
+            HStack(spacing: 10) {
+                searchField
+                Button {
+                    sheet = .newSecret(importMode: false)
+                } label: {
+                    Label("Nouveau secret", systemImage: "plus")
+                }
+                .buttonStyle(BrandButtonStyle())
+                .keyboardShortcut("n", modifiers: .command)
+                .help("Nouveau secret (⌘N)")
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField("Rechercher un secret", text: $query)
+                .textFieldStyle(.plain)
+                .focused($searchFocused)
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help("Effacer la recherche")
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color.cardWash, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(searchFocused ? Color.brand : Color.primary.opacity(0.12),
+                                                          lineWidth: searchFocused ? 1.5 : 1))
+    }
+
+    private var environmentBinding: Binding<String> {
+        Binding(
+            get: { vault.selectedEnvironment?.name ?? StandardEnvironment.prod },
+            set: { name in
+                if let env = vault.environments.first(where: { $0.name == name }) {
+                    vault.makeEnvironmentActive(env)
+                }
+            }
+        )
     }
 
     // MARK: Liste
@@ -315,7 +437,7 @@ struct SecretsPane: View {
             .font(.caption.weight(.medium))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 20)
-            .padding(.vertical, 8)
+            .padding(.vertical, 7)
             Divider()
             ScrollViewReader { proxy in
                 ScrollView {
@@ -402,18 +524,6 @@ struct SecretsPane: View {
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            EnvironmentSwitch(selection: Binding(
-                get: { vault.selectedEnvironment?.name ?? StandardEnvironment.prod },
-                set: { name in
-                    if let env = vault.environments.first(where: { $0.name == name }) {
-                        vault.makeEnvironmentActive(env)
-                    }
-                }
-            ))
-            .frame(width: 132)
-            .help("Environnement affiché")
-        }
-        ToolbarItem(placement: .primaryAction) {
             Menu {
                 Button("Importer un fichier .env…") { sheet = .newSecret(importMode: true) }
                 Button("Exporter…") { sheet = .export }
@@ -443,17 +553,6 @@ struct SecretsPane: View {
             }
             .keyboardShortcut("l", modifiers: .command)
             .help("Verrouiller (⌘L)")
-        }
-        ToolbarItem(placement: .primaryAction) {
-            Button {
-                sheet = .newSecret(importMode: false)
-            } label: {
-                Label("Nouveau secret", systemImage: "plus")
-                    .labelStyle(.titleAndIcon)
-            }
-            .buttonStyle(BrandButtonStyle())
-            .keyboardShortcut("n", modifiers: .command)
-            .help("Nouveau secret (⌘N)")
         }
     }
 
@@ -508,10 +607,18 @@ private struct SecretRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(secret.name)
-                .font(.secretName)
-                .lineLimit(1)
-                .frame(width: nameWidth, alignment: .leading)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(secret.name)
+                    .font(.secretName)
+                    .lineLimit(1)
+                if let note = secret.description, !note.isEmpty {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(width: nameWidth, alignment: .leading)
             Text(isRevealed ? secret.value : Mask.text)
                 .font(.secretValue)
                 .foregroundStyle(.secondary)
@@ -532,9 +639,11 @@ private struct SecretRow: View {
             }
             .buttonStyle(.borderless)
             .foregroundStyle(isSelected ? Color.brand : Color.secondary)
+            .opacity(showActions ? 1 : 0)
+            .allowsHitTesting(showActions)
         }
         .padding(.horizontal, 12)
-        .frame(height: 40)
+        .frame(height: 46)
         .background(rowBackground, in: RoundedRectangle(cornerRadius: 8))
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
@@ -548,6 +657,8 @@ private struct SecretRow: View {
             Button("Supprimer…", role: .destructive, action: onDelete)
         }
     }
+
+    private var showActions: Bool { isSelected || hovering || isRevealed }
 
     private var rowBackground: Color {
         if isSelected { return Color.brand.opacity(0.16) }
