@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "Lokalite",
+    name: "KeyVault",
     platforms: [.macOS(.v14)],
     products: [
-        .library(name: "LokaliteCore", targets: ["LokaliteCore"]),
-        .executable(name: "LokaliteApp", targets: ["LokaliteApp"]),
+        .library(name: "KeyVaultCore", targets: ["KeyVaultCore"]),
+        .executable(name: "KeyVaultApp", targets: ["KeyVaultApp"]),
     ],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift", from: "6.0.0"),
@@ -15,31 +15,30 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "LokaliteCore",
+            name: "KeyVaultCore",
             dependencies: [
                 .product(name: "GRDB", package: "GRDB.swift"),
                 .product(name: "argon2", package: "phc-winner-argon2"),
             ],
-            path: "Sources/LokaliteCore",
+            path: "Sources/KeyVaultCore",
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .executableTarget(
-            name: "LokaliteApp",
+            name: "KeyVaultApp",
             dependencies: [
-                "LokaliteCore",
+                "KeyVaultCore",
                 .product(name: "SymbolPicker", package: "SymbolPicker"),
             ],
-            path: "Sources/LokaliteApp",
-            exclude: ["Localization"],
+            path: "Sources/KeyVaultApp",
             resources: [
                 .process("Resources")
             ],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(
-            name: "LokaliteCoreTests",
-            dependencies: ["LokaliteCore"],
-            path: "Tests/LokaliteCoreTests",
+            name: "KeyVaultCoreTests",
+            dependencies: ["KeyVaultCore"],
+            path: "Tests/KeyVaultCoreTests",
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
     ]

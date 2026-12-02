@@ -1,7 +1,7 @@
 .PHONY: run build test app
 
 run:
-	swift run LokaliteApp
+	swift run KeyVaultApp
 
 build:
 	swift build -c release
