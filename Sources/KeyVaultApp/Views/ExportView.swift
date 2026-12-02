@@ -179,6 +179,10 @@ struct ExportView: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
         isWorking = true
+        Task { await perform(url) }
+    }
+
+    private func perform(_ url: URL) async {
         defer { isWorking = false }
         do {
             switch kind {
@@ -187,7 +191,7 @@ struct ExportView: View {
             case .envFile, .txtFile:
                 report = try vault.exportSelectedEnvironment(to: url, format: kind == .txtFile ? .txt : .env)
             case .archive:
-                report = try vault.exportFullArchive(passphrase: passphrase, to: url)
+                report = try await vault.exportFullArchive(passphrase: passphrase, to: url)
                 passphrase = ""
                 confirmation = ""
             }

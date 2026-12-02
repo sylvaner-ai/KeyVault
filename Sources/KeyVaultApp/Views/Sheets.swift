@@ -36,9 +36,8 @@ struct NewSecretSheet: View {
         _mode = State(initialValue: importMode ? .importEnv : .single)
     }
 
-    private var pairs: [(name: String, value: String)] {
-        EnvFileFormat.parse(content: envText, fileExtension: sourceExtension)
-    }
+    /// Résultat de l'analyse du texte, recalculé seulement quand le texte ou le type de fichier change.
+    @State private var pairs: [(name: String, value: String)] = []
 
     private var statusByName: [String: ImportStatus] {
         Dictionary(plan?.items.map { ($0.name, $0.status) } ?? [], uniquingKeysWith: { _, last in last })
@@ -201,8 +200,8 @@ struct NewSecretSheet: View {
                 }
             }
         }
-        .onChange(of: envText) { _, _ in refreshPlan() }
-        .onChange(of: sourceExtension) { _, _ in refreshPlan() }
+        .onChange(of: envText) { _, _ in reparse() }
+        .onChange(of: sourceExtension) { _, _ in reparse() }
     }
 
     @ViewBuilder
@@ -216,6 +215,11 @@ struct NewSecretSheet: View {
     }
 
     // MARK: Actions
+
+    private func reparse() {
+        pairs = EnvFileFormat.parse(content: envText, fileExtension: sourceExtension)
+        refreshPlan()
+    }
 
     private func refreshPlan() {
         replaceExisting = false
@@ -273,14 +277,13 @@ struct EditSecretSheet: View {
     @Environment(VaultViewModel.self) private var vault
     @Environment(\.dismiss) private var dismiss
 
-    let secret: Secret
-    @State private var value: String
+    let secret: SecretSummary
+    @State private var value = ""
     @State private var note: String
     @State private var showValue = false
 
-    init(secret: Secret) {
+    init(secret: SecretSummary) {
         self.secret = secret
-        _value = State(initialValue: secret.value)
         _note = State(initialValue: secret.description ?? "")
     }
 
@@ -335,6 +338,7 @@ struct EditSecretSheet: View {
         }
         .padding(20)
         .frame(width: 440)
+        .task { value = vault.value(of: secret) ?? "" }
     }
 }
 

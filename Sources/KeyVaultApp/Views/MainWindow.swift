@@ -7,7 +7,7 @@ enum MainSheet: Identifiable {
     case newSecret(importMode: Bool)
     case newProject
     case editProject(Project)
-    case editSecret(Secret)
+    case editSecret(SecretSummary)
     case export
     case restore
     case activity
@@ -247,9 +247,10 @@ struct SecretsPane: View {
     @Binding var sheet: MainSheet?
 
     @State private var query = ""
-    @State private var selection: Secret.ID?
-    @State private var revealed: Set<Secret.ID> = []
-    @State private var secretToDelete: Secret?
+    @State private var selection: SecretSummary.ID?
+    /// Valeurs affichées, déchiffrées à la demande. Vidées dès qu'une feuille s'ouvre ou que la sélection change.
+    @State private var revealed: [SecretSummary.ID: String] = [:]
+    @State private var secretToDelete: SecretSummary?
     @State private var toast: String?
     @FocusState private var listFocused: Bool
     @FocusState private var searchFocused: Bool
@@ -257,7 +258,7 @@ struct SecretsPane: View {
     private static let nameColumnWidth: CGFloat = 230
     private static let detailWidth: CGFloat = 300
 
-    private var filtered: [Secret] {
+    private var filtered: [SecretSummary] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         guard !q.isEmpty else { return vault.secrets }
         return vault.secrets.filter {
@@ -265,7 +266,7 @@ struct SecretsPane: View {
         }
     }
 
-    private var selectedSecret: Secret? {
+    private var selectedSecret: SecretSummary? {
         vault.secrets.first { $0.id == selection }
     }
 
@@ -325,10 +326,14 @@ struct SecretsPane: View {
         }
         .onChange(of: vault.selectedProject?.id) { _, _ in
             selection = nil
-            revealed = []
+            revealed = [:]
             query = ""
         }
-        .onChange(of: vault.selectedEnvironment?.id) { _, _ in selection = nil }
+        .onChange(of: vault.selectedEnvironment?.id) { _, _ in
+            selection = nil
+            revealed = [:]
+        }
+        .onChange(of: sheet?.id) { _, _ in revealed = [:] }
         .confirmationDialog(
             "Supprimer « \(secretToDelete?.name ?? "") » ?",
             isPresented: Binding(
@@ -477,7 +482,7 @@ struct SecretsPane: View {
                                 secret: secret,
                                 nameWidth: Self.nameColumnWidth,
                                 isSelected: selection == secret.id,
-                                isRevealed: revealed.contains(secret.id),
+                                revealedValue: revealed[secret.id],
                                 onSelect: {
                                     selection = secret.id
                                     listFocused = true
@@ -531,7 +536,7 @@ struct SecretsPane: View {
         if let secret = selectedSecret {
             SecretInspector(
                 secret: secret,
-                isRevealed: revealed.contains(secret.id),
+                revealedValue: revealed[secret.id],
                 onToggleReveal: { toggleReveal(secret) },
                 onCopy: { copy(secret, $0) },
                 onEdit: { sheet = .editSecret(secret) },
@@ -584,11 +589,11 @@ struct SecretsPane: View {
 
     // MARK: Actions
 
-    private func toggleReveal(_ secret: Secret) {
-        if revealed.contains(secret.id) {
-            revealed.remove(secret.id)
-        } else {
-            revealed.insert(secret.id)
+    private func toggleReveal(_ secret: SecretSummary) {
+        if revealed[secret.id] != nil {
+            revealed[secret.id] = nil
+        } else if let value = vault.value(of: secret) {
+            revealed[secret.id] = value
         }
     }
 
@@ -602,7 +607,7 @@ struct SecretsPane: View {
         selection = list[min(max(current + delta, 0), list.count - 1)].id
     }
 
-    private func copy(_ secret: Secret, _ format: VaultViewModel.CopyFormat) {
+    private func copy(_ secret: SecretSummary, _ format: VaultViewModel.CopyFormat) {
         vault.copyToClipboard(secret, format: format)
         flash("Copié · effacé du presse-papiers dans \(Int(vault.clipboardClearSeconds)) s")
     }
@@ -619,10 +624,10 @@ struct SecretsPane: View {
 // MARK: - Ligne de secret
 
 private struct SecretRow: View {
-    let secret: Secret
+    let secret: SecretSummary
     let nameWidth: CGFloat
     let isSelected: Bool
-    let isRevealed: Bool
+    let revealedValue: String?
     let onSelect: () -> Void
     let onToggleReveal: () -> Void
     let onCopy: (VaultViewModel.CopyFormat) -> Void
@@ -631,13 +636,15 @@ private struct SecretRow: View {
 
     @State private var hovering = false
 
+    private var isRevealed: Bool { revealedValue != nil }
+
     var body: some View {
         HStack(spacing: 10) {
             Text(secret.name)
                 .font(.secretNameCompact)
                 .lineLimit(1)
                 .frame(width: nameWidth, alignment: .leading)
-            Text(isRevealed ? secret.value : Mask.text)
+            Text(revealedValue ?? Mask.text)
                 .font(.secretValueCompact)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -689,13 +696,15 @@ private struct SecretRow: View {
 
 struct SecretInspector: View {
     @Environment(VaultViewModel.self) private var vault
-    let secret: Secret
-    let isRevealed: Bool
+    let secret: SecretSummary
+    let revealedValue: String?
     let onToggleReveal: () -> Void
     let onCopy: (VaultViewModel.CopyFormat) -> Void
     let onEdit: () -> Void
     let onDelete: () -> Void
     let onMoved: () -> Void
+
+    private var isRevealed: Bool { revealedValue != nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -706,7 +715,7 @@ struct SecretInspector: View {
 
             field("Valeur") {
                 HStack(alignment: .top, spacing: 6) {
-                    Text(isRevealed ? secret.value : Mask.text)
+                    Text(revealedValue ?? Mask.text)
                         .font(.secretValue)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)

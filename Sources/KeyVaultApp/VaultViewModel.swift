@@ -10,7 +10,8 @@ final class VaultViewModel {
     var selectedProject: Project?
     var environments: [VaultEnvironment] = []
     var selectedEnvironment: VaultEnvironment?  // Dev ou Prod
-    var secrets: [Secret] = []
+    /// Noms et notes seulement : les valeurs sont déchiffrées à la demande (`value(of:)`).
+    var secrets: [SecretSummary] = []
     var isLocked = true
     var errorMessage: String?
     var activityEntries: [ActivityLogEntry] = []
@@ -215,7 +216,6 @@ final class VaultViewModel {
             reloadEnvironments()
             selectedEnvironment = environments.first { $0.name == selectedProject?.activeEnvironment } ?? environments.first
             reloadSecrets()
-                reloadActivity()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -233,8 +233,8 @@ final class VaultViewModel {
     private func reloadSecrets() {
         guard let project = selectedProject else { secrets = []; return }
         do {
-            secrets = try Vault.shared.list(projectId: project.id,
-                                            environmentName: selectedEnvironment?.name)
+            secrets = try Vault.shared.listSummaries(projectId: project.id,
+                                                     environmentName: selectedEnvironment?.name)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -290,7 +290,7 @@ final class VaultViewModel {
         }
     }
 
-    func moveSecret(_ secret: Secret, toEnvironmentName: String?) {
+    func moveSecret(_ secret: SecretSummary, toEnvironmentName: String?) {
         renewSession()
         guard let project = selectedProject else { return }
         do {
@@ -299,7 +299,7 @@ final class VaultViewModel {
                 fromEnvironmentName: selectedEnvironment?.name,
                 toEnvironmentName: toEnvironmentName)
             reloadSecrets()
-            } catch {
+        } catch {
             errorMessage = error.localizedDescription
         }
     }
@@ -339,7 +339,6 @@ final class VaultViewModel {
                                      projectId: project.id, environmentName: target)
             logActivity(name, project: project, environment: target, action: .created)
             reloadSecrets()
-                reloadActivity()
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -415,20 +414,18 @@ final class VaultViewModel {
             _ = try Vault.shared.set(name: name, value: value, projectId: project.id, environmentName: target)
             logActivity(name, project: project, environment: target, action: .updated)
             reloadSecrets()
-                reloadActivity()
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    func delete(_ secret: Secret) {
+    func delete(_ secret: SecretSummary) {
         renewSession()
         guard let project = selectedProject else { return }
         do {
             try Vault.shared.delete(name: secret.name, projectId: project.id)
             logActivity(secret.name, project: project, environment: selectedEnvironment?.name, action: .deleted)
             secrets.removeAll { $0.id == secret.id }
-                reloadActivity()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -518,9 +515,12 @@ final class VaultViewModel {
     }
 
     /// Writes every project, environment and secret as a passphrase-encrypted archive.
-    func exportFullArchive(passphrase: String, to url: URL) throws -> ExportReport {
+    /// Argon2 est volontairement lent : le calcul se fait hors du fil principal, l'interface reste fluide.
+    func exportFullArchive(passphrase: String, to url: URL) async throws -> ExportReport {
         renewSession()
-        let result = try Vault.shared.exportArchive(passphrase: passphrase)
+        let result = try await Task.detached(priority: .userInitiated) {
+            try Vault.shared.exportArchive(passphrase: passphrase)
+        }.value
         try AtomicFileWriter.write(result.data, to: url)
         let summary = result.summary
         return ExportReport(
@@ -537,41 +537,60 @@ final class VaultViewModel {
         case exportLine
     }
 
-    func copyToClipboard(_ secret: Secret) {
+    func copyToClipboard(_ secret: SecretSummary) {
         copyToClipboard(secret, format: .value)
     }
 
-    func copyToClipboard(_ secret: Secret, format: CopyFormat) {
+    func copyToClipboard(_ secret: SecretSummary, format: CopyFormat) {
         renewSession()
+        guard let value = value(of: secret) else { return }
         recordRecent(secret)
         if let selectedProject {
             logActivity(secret.name, project: selectedProject, environment: selectedEnvironment?.name, action: .read)
         }
-        reloadActivity()
         let text: String
         switch format {
         case .value:
-            text = secret.value
+            text = value
         case .dotenvLine:
-            text = EnvFileFormat.line(name: secret.name, value: secret.value)
+            text = EnvFileFormat.line(name: secret.name, value: value)
         case .exportLine:
-            text = "export " + EnvFileFormat.line(name: secret.name, value: secret.value)
+            text = "export " + EnvFileFormat.line(name: secret.name, value: value)
         }
         clipboard.copy(text, clearAfter: clipboardClearSeconds)
     }
 
-    func copyEnvFile() {
+    /// Déchiffre la valeur d'un secret, au moment où l'on en a besoin.
+    func value(of secret: SecretSummary) -> String? {
         renewSession()
-        guard !secrets.isEmpty else { return }
-        let lines = secrets.map { EnvFileFormat.line(name: $0.name, value: $0.value) }
-        clipboard.copy(lines.joined(separator: "\n") + "\n", clearAfter: clipboardClearSeconds)
+        guard let project = selectedProject else { return nil }
+        do {
+            return try Vault.shared.get(name: secret.name, projectId: project.id,
+                                        environmentName: selectedEnvironment?.name).value
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
     }
 
+    func copyEnvFile() {
+        renewSession()
+        guard let project = selectedProject, !secrets.isEmpty else { return }
+        do {
+            let all = try Vault.shared.list(projectId: project.id, environmentName: selectedEnvironment?.name)
+            let lines = all.map { EnvFileFormat.line(name: $0.name, value: $0.value) }
+            clipboard.copy(lines.joined(separator: "\n") + "\n", clearAfter: clipboardClearSeconds)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Charge l'historique : appelé seulement quand la feuille d'historique est ouverte.
     func reloadActivity() {
         activityEntries = (try? Vault.shared.listActivity(limit: 500, filter: activityFilter)) ?? []
     }
 
-    private func recordRecent(_ secret: Secret) {
+    private func recordRecent(_ secret: SecretSummary) {
         var recents = recentSecretNames
         recents.removeAll { $0 == secret.name }
         recents.insert(secret.name, at: 0)
