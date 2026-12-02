@@ -291,7 +291,6 @@ struct SecretsPane: View {
         }
         .background(Color.canvasWash.ignoresSafeArea())
         .navigationTitle("KeyVault")
-        .toolbar(removing: .title)
         .toolbar { toolbarContent }
         .background {
             Button("") { searchFocused = true }
