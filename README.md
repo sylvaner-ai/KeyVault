@@ -102,7 +102,7 @@ Pour **changer de Mac**, utilisez l'archive à mot de passe (Réglages → Sauve
 
 ## Limites
 
-- **Métadonnées en clair** : noms de secrets, descriptions, noms de projets et journal d'activité
+- **Métadonnées en clair** : noms de secrets, descriptions, noms de projets
   ne sont pas chiffrés dans `vault.db` (ils s'appuient sur FileVault et les permissions de votre session).
 - **Instantanés** : liés à la clé de ce Mac. Restaurer remet les anciennes valeurs et les secrets supprimés ;
   les secrets créés depuis sont conservés.

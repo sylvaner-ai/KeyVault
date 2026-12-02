@@ -79,23 +79,3 @@ extension SecretValueRecord {
             encryptedValue: try row.blob("encrypted_value"), updatedAt: try row.text("updated_at"))
     }
 }
-
-struct ActivityLogRecord {
-    var id: String
-    var secretName: String
-    var projectName: String
-    var environmentName: String
-    var source: String
-    var accessedAt: String
-    var action: String
-}
-
-extension ActivityLogRecord {
-    init(row: SQLRow) throws {
-        self.init(
-            id: try row.text("id"), secretName: try row.text("secret_name"),
-            projectName: try row.text("project_name"), environmentName: try row.text("environment_name"),
-            source: try row.text("source"), accessedAt: try row.text("accessed_at"),
-            action: row.optionalText("action") ?? "read")
-    }
-}

@@ -14,10 +14,6 @@ final class VaultViewModel {
     var secrets: [SecretSummary] = []
     var isLocked = true
     var errorMessage: String?
-    var activityEntries: [ActivityLogEntry] = []
-    /// Kept on the model so background reloads (a copy from the popover, a
-    /// secret edit) don't drop the filters the Activity pane is showing.
-    var activityFilter = ActivityFilter()
     /// Set by the popover to hand the "new secret" action over to the manager
     /// window: a `MenuBarExtra(.window)` popover closes as soon as a sheet takes
     /// key focus, so the add form can't live there. The manager consumes and
@@ -116,7 +112,6 @@ final class VaultViewModel {
         selectedEnvironment = nil
         secrets = []
         environments = []
-        activityEntries = []
         isLocked = true
         closeVisibleSurfaces()
     }
@@ -337,7 +332,6 @@ final class VaultViewModel {
         do {
             _ = try Vault.shared.add(name: name, value: value, description: description,
                                      projectId: project.id, environmentName: target)
-            logActivity(name, project: project, environment: target, action: .created)
             reloadSecrets()
             return true
         } catch {
@@ -408,7 +402,6 @@ final class VaultViewModel {
         do {
             let target = selectedEnvironment?.name
             _ = try Vault.shared.set(name: secret.name, value: value, projectId: project.id, environmentName: target)
-            logActivity(secret.name, project: project, environment: target, action: .updated)
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -456,18 +449,10 @@ final class VaultViewModel {
         guard let project = selectedProject else { return }
         do {
             try Vault.shared.delete(name: secret.name, projectId: project.id)
-            logActivity(secret.name, project: project, environment: selectedEnvironment?.name, action: .deleted)
             secrets.removeAll { $0.id == secret.id }
         } catch {
             errorMessage = error.localizedDescription
         }
-    }
-
-    /// Écrit une ligne dans l'historique d'activité (jamais de valeur de secret).
-    private func logActivity(_ name: String, project: Project, environment: String?, action: ActivityLogEntry.Action) {
-        Vault.shared.logAccess(secretName: name, projectName: project.name,
-                               environmentName: environment ?? StandardEnvironment.prod,
-                               source: .app, action: action)
     }
 
     // MARK: - Automatic backups
@@ -577,9 +562,6 @@ final class VaultViewModel {
         renewSession()
         guard let value = value(of: secret) else { return }
         recordRecent(secret)
-        if let selectedProject {
-            logActivity(secret.name, project: selectedProject, environment: selectedEnvironment?.name, action: .read)
-        }
         let text: String
         switch format {
         case .value:
@@ -615,11 +597,6 @@ final class VaultViewModel {
         } catch {
             errorMessage = error.localizedDescription
         }
-    }
-
-    /// Charge l'historique : appelé seulement quand la feuille d'historique est ouverte.
-    func reloadActivity() {
-        activityEntries = (try? Vault.shared.listActivity(limit: 500, filter: activityFilter)) ?? []
     }
 
     private func recordRecent(_ secret: SecretSummary) {

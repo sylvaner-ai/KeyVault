@@ -75,23 +75,4 @@ final class SecretListingTests: XCTestCase {
         XCTAssertTrue(try vault.searchSecrets(query: "%").isEmpty)
     }
 
-    func testActivityLogKeepsOnlyTheNewestEntries() throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
-        let store = try VaultStore(path: directory.appendingPathComponent("vault.db").path)
-        let formatter = ISO8601DateFormatter()
-
-        for index in 0..<(VaultStore.activityRetention + 100) {
-            let date = Date(timeIntervalSince1970: 1_700_000_000 + Double(index))
-            try store.insertActivityLog(ActivityLogRecord(
-                id: UUID().uuidString, secretName: "K\(index)", projectName: "App", environmentName: "Prod",
-                source: "app", accessedAt: formatter.string(from: date), action: "read"))
-        }
-
-        let entries = try store.fetchActivityLogs(limit: 5000)
-        XCTAssertEqual(entries.count, VaultStore.activityRetention)
-        XCTAssertEqual(entries.first?.secretName, "K\(VaultStore.activityRetention + 99)")
-    }
 }

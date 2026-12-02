@@ -9,7 +9,6 @@ enum MainSheet: Identifiable {
     case newProject
     case export
     case restore
-    case activity
 
     var id: String {
         switch self {
@@ -17,7 +16,6 @@ enum MainSheet: Identifiable {
         case .newProject: return "newProject"
         case .export: return "export"
         case .restore: return "restore"
-        case .activity: return "activity"
         }
     }
 }
@@ -26,6 +24,14 @@ enum MainSheet: Identifiable {
 struct MainWindow: View {
     @Environment(VaultViewModel.self) private var vault
     @State private var sheet: MainSheet?
+    @State private var query = ""
+    @State private var hits: [SecretSearchHit] = []
+    /// Secret à sélectionner dans le projet qu'un résultat de recherche vient d'ouvrir.
+    @State private var pendingSecret: SecretSummary.ID?
+
+    private var isSearching: Bool {
+        !query.trimmingCharacters(in: .whitespaces).isEmpty
+    }
 
     var body: some View {
         Group {
@@ -33,11 +39,15 @@ struct MainWindow: View {
                 LockedView()
             } else {
                 HStack(spacing: 0) {
-                    ProjectSidebar(sheet: $sheet)
-                        .frame(width: 220)
+                    ProjectSidebar(sheet: $sheet, query: $query) {
+                        if let first = hits.first { open(first) }
+                    }
+                    .frame(width: 220)
                     Divider()
-                    if vault.selectedProject != nil {
-                        SecretsPane(sheet: $sheet)
+                    if isSearching {
+                        SearchResultsView(query: query, hits: hits, onOpen: open, onClear: { query = "" })
+                    } else if vault.selectedProject != nil {
+                        SecretsPane(sheet: $sheet, pendingSecret: $pendingSecret)
                     } else {
                         ContentUnavailableView {
                             Label("Aucun projet", systemImage: "folder.badge.plus")
@@ -62,8 +72,14 @@ struct MainWindow: View {
             consumePendingAddSecret()
         }
         .onChange(of: vault.pendingAddSecret) { _, _ in consumePendingAddSecret() }
+        .onChange(of: query) { _, newValue in
+            hits = newValue.trimmingCharacters(in: .whitespaces).isEmpty ? [] : vault.searchAllProjects(newValue)
+        }
         .onChange(of: vault.isLocked) { _, locked in
-            if locked { sheet = nil }
+            if locked {
+                sheet = nil
+                query = ""
+            }
         }
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet)
@@ -90,8 +106,14 @@ struct MainWindow: View {
         case .newProject: ProjectSheet()
         case .export: ExportView()
         case .restore: RestoreView()
-        case .activity: ActivitySheet()
         }
+    }
+
+    /// Ouvre un résultat de recherche : son projet, son environnement, puis le secret lui-même.
+    private func open(_ hit: SecretSearchHit) {
+        vault.open(hit)
+        pendingSecret = hit.secretId
+        query = ""
     }
 
     /// Le popover demande l'ajout d'un secret : la fenêtre s'en charge, car un popover
@@ -136,22 +158,33 @@ struct ProjectSidebar: View {
 
     @Environment(VaultViewModel.self) private var vault
     @Binding var sheet: MainSheet?
+    /// Recherche dans tous les projets.
+    @Binding var query: String
+    let onSubmitSearch: () -> Void
+
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
+            searchField
+                .padding(.horizontal, 10)
+                .padding(.top, 40)
+                .padding(.bottom, 10)
             ScrollView {
                 VStack(spacing: 2) {
                     ForEach(vault.projects) { project in
                         ProjectRow(
                             project: project,
                             isSelected: vault.selectedProject?.id == project.id,
-                            onSelect: { vault.selectProject(project) },
+                            onSelect: {
+                                query = ""
+                                vault.selectProject(project)
+                            },
                             onRename: { vault.renameProject(project, newName: $0) }
                         )
                     }
                 }
                 .padding(.horizontal, 10)
-                .padding(.top, 44)
             }
             Divider()
             Button {
@@ -168,6 +201,40 @@ struct ProjectSidebar: View {
             .frame(height: Self.footerHeight)
         }
         .background(Color.sidebarWash.ignoresSafeArea())
+        .background {
+            Button("") { searchFocused = true }
+                .keyboardShortcut("f", modifiers: .command)
+                .frame(width: 0, height: 0)
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField("Rechercher partout", text: $query)
+                .textFieldStyle(.plain)
+                .focused($searchFocused)
+                .onSubmit(onSubmitSearch)
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help("Effacer la recherche")
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color.cardWash, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(searchFocused ? Color.brand : Color.primary.opacity(0.12),
+                                                          lineWidth: searchFocused ? 1.5 : 1))
+        .help("Cherche un nom de clé ou une note dans tous les projets (⌘F)")
     }
 }
 
@@ -250,25 +317,14 @@ private struct ProjectRow: View {
     }
 }
 
-// MARK: - Résultats de recherche
-
-/// Les résultats d'une recherche, regroupés par projet.
-private struct HitGroup: Identifiable {
-    let id: String
-    let name: String
-    let icon: String?
-    let hits: [SecretSearchHit]
-}
-
 // MARK: - Liste des secrets
 
 struct SecretsPane: View {
     @Environment(VaultViewModel.self) private var vault
-    @Environment(\.openSettings) private var openSettings
     @Binding var sheet: MainSheet?
+    /// Secret à sélectionner à l'arrivée (résultat de recherche ouvert depuis la barre latérale).
+    @Binding var pendingSecret: SecretSummary.ID?
 
-    @State private var query = ""
-    @State private var hits: [SecretSearchHit] = []
     @State private var selection: SecretSummary.ID?
     /// Valeurs affichées, déchiffrées à la demande. Vidées dès qu'une feuille s'ouvre ou que la sélection change.
     @State private var revealed: [SecretSummary.ID: String] = [:]
@@ -277,37 +333,17 @@ struct SecretsPane: View {
     @State private var pickingIcon = false
     @State private var toast: String?
     @FocusState private var listFocused: Bool
-    @FocusState private var searchFocused: Bool
 
     private static let nameColumnWidth: CGFloat = 230
     private static let detailWidth: CGFloat = 300
-
-    private var isSearching: Bool {
-        !query.trimmingCharacters(in: .whitespaces).isEmpty
-    }
 
     private var selectedSecret: SecretSummary? {
         vault.secrets.first { $0.id == selection }
     }
 
     private var subtitle: String {
-        if isSearching {
-            return "\(hits.count) résultat\(hits.count > 1 ? "s" : "") dans tous les projets"
-        }
         let count = vault.secrets.count
         return "\(count) secret\(count > 1 ? "s" : "")"
-    }
-
-    private var hitGroups: [HitGroup] {
-        var groups: [HitGroup] = []
-        for hit in hits {
-            if let last = groups.last, last.id == hit.projectId {
-                groups[groups.count - 1] = HitGroup(id: last.id, name: last.name, icon: last.icon, hits: last.hits + [hit])
-            } else {
-                groups.append(HitGroup(id: hit.projectId, name: hit.projectName, icon: hit.projectIcon, hits: [hit]))
-            }
-        }
-        return groups
     }
 
     // Le panneau de détail est toujours là : l'ouvrir et le fermer ferait bouger toute la zone centrale.
@@ -331,28 +367,24 @@ struct SecretsPane: View {
         }
         .background(Color.canvasWash.ignoresSafeArea())
         .onAppear {
-            // Évite que le champ de recherche prenne le focus tout seul au lancement.
+            // Évite qu'un champ de texte prenne le focus tout seul au lancement.
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(150))
-                searchFocused = false
                 NSApp.keyWindow?.makeFirstResponder(nil)
             }
         }
-        .background {
-            Button("") { searchFocused = true }
-                .keyboardShortcut("f", modifiers: .command)
-                .frame(width: 0, height: 0)
-                .opacity(0)
-                .accessibilityHidden(true)
+        .task(id: pendingSecret) {
+            guard let id = pendingSecret else { return }
+            // Le changement de projet remet la sélection à zéro : on la pose juste après.
+            try? await Task.sleep(for: .milliseconds(120))
+            selection = id
+            pendingSecret = nil
         }
         .overlay(alignment: .bottom) {
             ZStack {
                 if let toast { CopiedToast(message: toast) }
             }
             .animation(.easeInOut(duration: 0.2), value: toast)
-        }
-        .onChange(of: query) { _, newValue in
-            hits = newValue.trimmingCharacters(in: .whitespaces).isEmpty ? [] : vault.searchAllProjects(newValue)
         }
         .onChange(of: vault.selectedProject?.id) { _, _ in
             selection = nil
@@ -429,6 +461,15 @@ struct SecretsPane: View {
                 EnvironmentSwitch(selection: environmentBinding)
                     .frame(width: 132)
                     .help("Environnement affiché")
+                Button {
+                    sheet = .newSecret(importMode: false)
+                } label: {
+                    Image(systemName: "plus")
+                        .frame(width: 14, height: 14)
+                }
+                .buttonStyle(BrandButtonStyle())
+                .keyboardShortcut("n", modifiers: .command)
+                .help("Nouveau secret (⌘N)")
                 moreMenu
                 Button {
                     vault.lock()
@@ -441,49 +482,10 @@ struct SecretsPane: View {
                 .keyboardShortcut("l", modifiers: .command)
                 .help("Verrouiller (⌘L)")
             }
-            HStack(spacing: 10) {
-                searchField
-                Button {
-                    sheet = .newSecret(importMode: false)
-                } label: {
-                    Label("Nouveau secret", systemImage: "plus")
-                }
-                .buttonStyle(BrandButtonStyle())
-                .keyboardShortcut("n", modifiers: .command)
-                .help("Nouveau secret (⌘N)")
-            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 26)
         .padding(.bottom, 14)
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
-            TextField("Rechercher dans tous les projets", text: $query)
-                .textFieldStyle(.plain)
-                .focused($searchFocused)
-                .onSubmit {
-                    if let first = hits.first { openHit(first) }
-                }
-            if !query.isEmpty {
-                Button {
-                    query = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("Effacer la recherche")
-            }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(Color.cardWash, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(searchFocused ? Color.brand : Color.primary.opacity(0.12),
-                                                          lineWidth: searchFocused ? 1.5 : 1))
     }
 
     private var environmentBinding: Binding<String> {
@@ -501,9 +503,7 @@ struct SecretsPane: View {
 
     @ViewBuilder
     private var content: some View {
-        if isSearching {
-            searchResults
-        } else if vault.secrets.isEmpty {
+        if vault.secrets.isEmpty {
             ContentUnavailableView {
                 Label {
                     Text("Aucun secret en \(vault.selectedEnvironment?.name ?? StandardEnvironment.prod)")
@@ -522,59 +522,12 @@ struct SecretsPane: View {
 
     @ViewBuilder
     private var footer: some View {
-        if isSearching {
-            Text("Clic ou Entrée : ouvrir le secret dans son projet")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-        } else if vault.secrets.isEmpty {
+        if vault.secrets.isEmpty {
             Color.clear
         } else {
             Text("Entrée : copier · Espace : afficher · Suppr : supprimer")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
-        }
-    }
-
-    // MARK: Recherche dans tous les projets
-
-    @ViewBuilder
-    private var searchResults: some View {
-        if hits.isEmpty {
-            ContentUnavailableView.search(text: query)
-        } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 1) {
-                    ForEach(hitGroups) { group in
-                        HStack(spacing: 6) {
-                            Image(systemName: group.icon ?? "folder")
-                                .foregroundStyle(Color.brand)
-                            Text(group.name)
-                                .font(.callout.weight(.semibold))
-                            Text("\(group.hits.count)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.top, 10)
-                        .padding(.bottom, 4)
-                        ForEach(group.hits) { hit in
-                            HitRow(hit: hit) { openHit(hit) }
-                        }
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 6)
-            }
-        }
-    }
-
-    private func openHit(_ hit: SecretSearchHit) {
-        vault.open(hit)
-        query = ""
-        // La sélection est posée après le changement de projet, qui la remet à zéro.
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(120))
-            selection = hit.secretId
         }
     }
 
@@ -696,14 +649,8 @@ struct SecretsPane: View {
                 vault.copyEnvFile()
                 flash("Copié · effacé du presse-papiers dans \(Int(vault.clipboardClearSeconds)) s")
             }
-            Button("Historique d'activité…") { sheet = .activity }
             Divider()
             Button("Supprimer le projet…", role: .destructive) { confirmDeleteProject = true }
-            Divider()
-            Button("Réglages…") {
-                NSApp.activate(ignoringOtherApps: true)
-                openSettings()
-            }
         } label: {
             Image(systemName: "ellipsis.circle")
                 .frame(width: 24, height: 24)
@@ -712,7 +659,7 @@ struct SecretsPane: View {
         .menuIndicator(.hidden)
         .foregroundStyle(.secondary)
         .fixedSize()
-        .help("Importer, exporter, historique, suppression du projet, réglages")
+        .help("Importer, exporter, supprimer le projet")
     }
 
     // MARK: Actions
@@ -746,40 +693,6 @@ struct SecretsPane: View {
             try? await Task.sleep(for: .seconds(1.8))
             if toast == message { toast = nil }
         }
-    }
-}
-
-// MARK: - Ligne de résultat
-
-private struct HitRow: View {
-    let hit: SecretSearchHit
-    let onOpen: () -> Void
-
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: onOpen) {
-            HStack(spacing: 10) {
-                Text(hit.name)
-                    .font(.secretNameCompact)
-                    .lineLimit(1)
-                    .foregroundStyle(Color.primary)
-                EnvironmentPill(name: hit.environment)
-                if let note = hit.description, !note.isEmpty {
-                    Text(note)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 12)
-            .frame(height: 30)
-            .background(hovering ? Color.primary.opacity(0.05) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
     }
 }
 

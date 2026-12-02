@@ -2,7 +2,7 @@ import Foundation
 
 extension VaultStore {
     /// Version du schéma, rangée dans `PRAGMA user_version`.
-    static let schemaVersion = 2
+    static let schemaVersion = 3
 
     func migrate() throws {
         try db.transaction {
@@ -14,9 +14,8 @@ extension VaultStore {
                 try createSchema()
                 try seedDefaultProject()
             }
-            // Un coffre créé avec l'ancienne bibliothèque (données de test) a déjà ses tables :
-            // seul l'index de l'historique est ajouté.
-            try db.execute("CREATE INDEX IF NOT EXISTS activity_log_accessed_at ON activity_log(accessed_at)")
+            // L'historique d'activité n'existe plus : un ancien coffre perd sa table.
+            try db.execute("DROP TABLE IF EXISTS activity_log")
             try db.execute("PRAGMA user_version = \(Self.schemaVersion)")
         }
     }
@@ -75,17 +74,6 @@ extension VaultStore {
             CREATE UNIQUE INDEX secret_values_unique_default_environment
             ON secret_values(secret_id)
             WHERE environment_id IS NULL
-        """)
-        try db.execute("""
-            CREATE TABLE activity_log (
-                id TEXT PRIMARY KEY,
-                secret_name TEXT NOT NULL,
-                project_name TEXT NOT NULL,
-                environment_name TEXT NOT NULL,
-                source TEXT NOT NULL,
-                accessed_at TEXT NOT NULL,
-                action TEXT NOT NULL DEFAULT 'read'
-            )
         """)
     }
 

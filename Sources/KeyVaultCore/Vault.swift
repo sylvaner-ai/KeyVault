@@ -460,35 +460,6 @@ public final class Vault {
         return try store.searchSecrets(tokens: tokens, limit: limit)
     }
 
-    // MARK: - Activity Log
-
-    public func logAccess(secretName: String, projectName: String, environmentName: String, source: ActivityLogEntry.AccessSource, action: ActivityLogEntry.Action = .read) {
-        let record = ActivityLogRecord(
-            id: UUID().uuidString,
-            secretName: secretName,
-            projectName: projectName,
-            environmentName: environmentName,
-            source: source.rawValue,
-            accessedAt: iso8601(),
-            action: action.rawValue
-        )
-        try? store.insertActivityLog(record)
-    }
-
-    public func listActivity(limit: Int = 100, filter: ActivityFilter = ActivityFilter()) throws -> [ActivityLogEntry] {
-        return try store.fetchActivityLogs(limit: limit, filter: filter).map { record in
-            ActivityLogEntry(
-                id: record.id,
-                secretName: record.secretName,
-                projectName: record.projectName,
-                environmentName: record.environmentName,
-                source: ActivityLogEntry.AccessSource(rawValue: record.source) ?? .app,
-                accessedAt: Self.dateFormatter.date(from: record.accessedAt) ?? Date(),
-                action: ActivityLogEntry.Action(rawValue: record.action) ?? .read
-            )
-        }
-    }
-
     // MARK: - Export
 
     /// Plaintext `.env` or `.txt` content for one environment. The caller decides
