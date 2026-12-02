@@ -44,8 +44,8 @@ final class CriticalFlowTests: XCTestCase {
 
         let pairs = EnvFileFormat.parse(try String(contentsOf: file, encoding: .utf8))
         let target = try makeVault()
-        let project = try target.addProject(name: "app")
-        let summary = try target.importEnv(pairs: pairs, projectId: project.id,
+        let targetProject = try target.addProject(name: "app")
+        let summary = try target.importEnv(pairs: pairs, projectId: targetProject.id,
                                            environmentName: "Prod", overwriteNames: [])
         XCTAssertEqual(summary.added, tricky.count)
         XCTAssertEqual(try dump(target, project: "app", environment: "Prod"), tricky)
