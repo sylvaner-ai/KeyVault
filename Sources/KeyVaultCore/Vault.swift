@@ -21,7 +21,7 @@ public final class Vault {
 
     // The daemon serves on background threads while the app uses Vault.shared on
     // the main thread (ADR 0014), so the shared key/store are lock-guarded. The
-    // lock is never held across a Keychain or DB call (GRDB serializes the DB
+    // lock is never held across a Keychain or DB call (the SQLite wrapper serializes the DB
     // itself) and never re-entered, so it can't deadlock.
     private let stateLock = NSLock()
     private var _key: SymmetricKey?

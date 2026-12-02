@@ -1,16 +1,11 @@
 import Foundation
-import GRDB
 
 // MARK: - Records
+//
+// Une structure par table. `init(row:)` lit une ligne, `arguments` donne les valeurs à écrire.
+// Les colonnes que l'interface n'utilise plus (anciens accès d'agents, par exemple) sont ignorées.
 
-struct ConfigRecord: Codable, FetchableRecord, PersistableRecord {
-    static let databaseTableName = "config"
-    var key: String
-    var value: String
-}
-
-struct ProjectRecord: Codable, FetchableRecord, PersistableRecord {
-    static let databaseTableName = "projects"
+struct ProjectRecord {
     var id: String
     var name: String
     var path: String?
@@ -18,33 +13,38 @@ struct ProjectRecord: Codable, FetchableRecord, PersistableRecord {
     var icon: String?
     var createdAt: String
     var updatedAt: String
+}
 
-    enum CodingKeys: String, CodingKey {
-        case id, name, path, icon
-        case activeEnvironment = "active_environment"
-        case createdAt = "created_at"
-        case updatedAt = "updated_at"
+extension ProjectRecord {
+    init(row: SQLRow) throws {
+        self.init(
+            id: try row.text("id"), name: try row.text("name"), path: row.optionalText("path"),
+            activeEnvironment: row.optionalText("active_environment"), icon: row.optionalText("icon"),
+            createdAt: try row.text("created_at"), updatedAt: try row.text("updated_at"))
+    }
+
+    var insertArguments: [SQLConvertible] {
+        [id, name, path, activeEnvironment, icon, createdAt, updatedAt]
     }
 }
 
-struct EnvironmentRecord: Codable, FetchableRecord, PersistableRecord {
-    static let databaseTableName = "environments"
+struct EnvironmentRecord {
     var id: String
     var projectId: String
     var name: String
     var color: String?
     var createdAt: String
+}
 
-    enum CodingKeys: String, CodingKey {
-        case id
-        case projectId = "project_id"
-        case name, color
-        case createdAt = "created_at"
+extension EnvironmentRecord {
+    init(row: SQLRow) throws {
+        self.init(
+            id: try row.text("id"), projectId: try row.text("project_id"), name: try row.text("name"),
+            color: row.optionalText("color"), createdAt: try row.text("created_at"))
     }
 }
 
-struct SecretRecord: Codable, FetchableRecord, PersistableRecord {
-    static let databaseTableName = "secrets"
+struct SecretRecord {
     var id: String
     var projectId: String
     var name: String
@@ -52,35 +52,35 @@ struct SecretRecord: Codable, FetchableRecord, PersistableRecord {
     var icon: String?
     var createdAt: String
     var updatedAt: String
+}
 
-    enum CodingKeys: String, CodingKey {
-        case id
-        case projectId = "project_id"
-        case name, description, icon
-        case createdAt = "created_at"
-        case updatedAt = "updated_at"
+extension SecretRecord {
+    init(row: SQLRow) throws {
+        self.init(
+            id: try row.text("id"), projectId: try row.text("project_id"), name: try row.text("name"),
+            description: row.optionalText("description"), icon: row.optionalText("icon"),
+            createdAt: try row.text("created_at"), updatedAt: try row.text("updated_at"))
     }
 }
 
-struct SecretValueRecord: Codable, FetchableRecord, PersistableRecord {
-    static let databaseTableName = "secret_values"
+struct SecretValueRecord {
     var id: String
     var secretId: String
     var environmentId: String?
     var encryptedValue: Data
     var updatedAt: String
+}
 
-    enum CodingKeys: String, CodingKey {
-        case id
-        case secretId = "secret_id"
-        case environmentId = "environment_id"
-        case encryptedValue = "encrypted_value"
-        case updatedAt = "updated_at"
+extension SecretValueRecord {
+    init(row: SQLRow) throws {
+        self.init(
+            id: try row.text("id"), secretId: try row.text("secret_id"),
+            environmentId: row.optionalText("environment_id"),
+            encryptedValue: try row.blob("encrypted_value"), updatedAt: try row.text("updated_at"))
     }
 }
 
-struct ActivityLogRecord: Codable, FetchableRecord, PersistableRecord {
-    static let databaseTableName = "activity_log"
+struct ActivityLogRecord {
     var id: String
     var secretName: String
     var projectName: String
@@ -88,15 +88,14 @@ struct ActivityLogRecord: Codable, FetchableRecord, PersistableRecord {
     var source: String
     var accessedAt: String
     var action: String
-
-    enum CodingKeys: String, CodingKey {
-        case id
-        case secretName = "secret_name"
-        case projectName = "project_name"
-        case environmentName = "environment_name"
-        case source
-        case accessedAt = "accessed_at"
-        case action
-    }
 }
 
+extension ActivityLogRecord {
+    init(row: SQLRow) throws {
+        self.init(
+            id: try row.text("id"), secretName: try row.text("secret_name"),
+            projectName: try row.text("project_name"), environmentName: try row.text("environment_name"),
+            source: try row.text("source"), accessedAt: try row.text("accessed_at"),
+            action: row.optionalText("action") ?? "read")
+    }
+}

@@ -1,163 +1,107 @@
 import Foundation
-import GRDB
 
 extension VaultStore {
+    /// Version du schéma, rangée dans `PRAGMA user_version`.
+    static let schemaVersion = 2
+
     func migrate() throws {
-        var migrator = DatabaseMigrator()
+        try db.transaction {
+            guard try db.userVersion < Self.schemaVersion else { return }
 
-        migrator.registerMigration("v1") { db in
-            let now = iso8601()
-
-            try db.create(table: "config") { t in
-                t.column("key", .text).primaryKey()
-                t.column("value", .text).notNull()
+            let hasTables = try !db.query(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'").isEmpty
+            if !hasTables {
+                try createSchema()
+                try seedDefaultProject()
             }
-
-            try db.create(table: "projects") { t in
-                t.column("id", .text).primaryKey()
-                t.column("name", .text).notNull().unique()
-                t.column("path", .text)
-                t.column("active_environment", .text)
-                t.column("icon", .text)
-                t.column("created_at", .text).notNull()
-                t.column("updated_at", .text).notNull()
-            }
-
-            try db.create(table: "environments") { t in
-                t.column("id", .text).primaryKey()
-                t.column("project_id", .text).notNull().references("projects", onDelete: .cascade)
-                t.column("name", .text).notNull()
-                t.column("color", .text)
-                t.column("created_at", .text).notNull()
-                t.uniqueKey(["project_id", "name"])
-            }
-
-            try db.create(table: "secrets") { t in
-                t.column("id", .text).primaryKey()
-                t.column("project_id", .text).notNull().references("projects", onDelete: .cascade)
-                t.column("name", .text).notNull()
-                t.column("description", .text)
-                t.column("icon", .text)
-                t.column("created_at", .text).notNull()
-                t.column("updated_at", .text).notNull()
-                t.uniqueKey(["project_id", "name"])
-            }
-
-            try db.create(table: "secret_values") { t in
-                t.column("id", .text).primaryKey()
-                t.column("secret_id", .text).notNull().references("secrets", onDelete: .cascade)
-                t.column("environment_id", .text).references("environments", onDelete: .cascade)
-                t.column("encrypted_value", .blob).notNull()
-                t.column("updated_at", .text).notNull()
-                t.uniqueKey(["secret_id", "environment_id"])
-            }
-
-            try db.execute(sql: """
-                CREATE UNIQUE INDEX IF NOT EXISTS secret_values_unique_default_environment
-                ON secret_values(secret_id)
-                WHERE environment_id IS NULL
-            """)
-
-            let defaultProjectId = UUID().uuidString
-            try db.execute(sql: """
-                INSERT INTO projects (id, name, path, active_environment, icon, created_at, updated_at)
-                VALUES (?, 'Default', NULL, NULL, 'folder', ?, ?)
-            """, arguments: [defaultProjectId, now, now])
-
-            try db.execute(sql: "INSERT INTO config (key, value) VALUES ('active_project_id', ?)",
-                           arguments: [defaultProjectId])
+            // Un coffre créé avec l'ancienne bibliothèque (données de test) a déjà ses tables :
+            // seul l'index de l'historique est ajouté.
+            try db.execute("CREATE INDEX IF NOT EXISTS activity_log_accessed_at ON activity_log(accessed_at)")
+            try db.execute("PRAGMA user_version = \(Self.schemaVersion)")
         }
+    }
 
-        // No "v2": an early migration was dropped before release and the numbers
-        // were never renumbered. GRDB keys migrations by string, so the gap is
-        // harmless — v1 then v3 apply in registration order (L5).
-        migrator.registerMigration("v3") { db in
-            try db.create(table: "activity_log", options: .ifNotExists) { t in
-                t.column("id", .text).primaryKey()
-                t.column("secret_name", .text).notNull()
-                t.column("project_name", .text).notNull()
-                t.column("environment_name", .text).notNull()
-                t.column("source", .text).notNull()
-                t.column("accessed_at", .text).notNull()
-            }
+    private func createSchema() throws {
+        try db.execute("""
+            CREATE TABLE config (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+        """)
+        try db.execute("""
+            CREATE TABLE projects (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL UNIQUE,
+                path TEXT,
+                active_environment TEXT,
+                icon TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+        """)
+        try db.execute("""
+            CREATE TABLE environments (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                color TEXT,
+                created_at TEXT NOT NULL,
+                UNIQUE (project_id, name)
+            )
+        """)
+        try db.execute("""
+            CREATE TABLE secrets (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                description TEXT,
+                icon TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (project_id, name)
+            )
+        """)
+        try db.execute("""
+            CREATE TABLE secret_values (
+                id TEXT PRIMARY KEY,
+                secret_id TEXT NOT NULL REFERENCES secrets(id) ON DELETE CASCADE,
+                environment_id TEXT REFERENCES environments(id) ON DELETE CASCADE,
+                encrypted_value BLOB NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (secret_id, environment_id)
+            )
+        """)
+        try db.execute("""
+            CREATE UNIQUE INDEX secret_values_unique_default_environment
+            ON secret_values(secret_id)
+            WHERE environment_id IS NULL
+        """)
+        try db.execute("""
+            CREATE TABLE activity_log (
+                id TEXT PRIMARY KEY,
+                secret_name TEXT NOT NULL,
+                project_name TEXT NOT NULL,
+                environment_name TEXT NOT NULL,
+                source TEXT NOT NULL,
+                accessed_at TEXT NOT NULL,
+                action TEXT NOT NULL DEFAULT 'read'
+            )
+        """)
+    }
+
+    /// Un projet « Default » avec ses deux environnements, actif sur Prod.
+    private func seedDefaultProject() throws {
+        let now = iso8601()
+        let projectId = UUID().uuidString
+        try db.execute("""
+            INSERT INTO projects (id, name, path, active_environment, icon, created_at, updated_at)
+            VALUES (?, 'Default', NULL, ?, 'folder', ?, ?)
+        """, [projectId, StandardEnvironment.prod, now, now])
+        for environment in StandardEnvironment.all {
+            try db.execute(
+                "INSERT INTO environments (id, project_id, name, color, created_at) VALUES (?, ?, ?, NULL, ?)",
+                [UUID().uuidString, projectId, environment, now])
         }
-
-        migrator.registerMigration("v4") { db in
-            let now = iso8601()
-            let projects = try ProjectRecord.fetchAll(db)
-
-            for project in projects {
-                let defaultEnvironment: EnvironmentRecord
-                if let existing = try EnvironmentRecord
-                    .filter(Column("project_id") == project.id && Column("name") == StandardEnvironment.prod)
-                    .fetchOne(db) {
-                    defaultEnvironment = existing
-                } else {
-                    defaultEnvironment = EnvironmentRecord(
-                        id: UUID().uuidString,
-                        projectId: project.id,
-                        name: StandardEnvironment.prod,
-                        color: nil,
-                        createdAt: now
-                    )
-                    try defaultEnvironment.insert(db)
-                }
-
-                if try EnvironmentRecord
-                    .filter(Column("project_id") == project.id && Column("name") == StandardEnvironment.dev)
-                    .fetchCount(db) == 0 {
-                    try EnvironmentRecord(id: UUID().uuidString, projectId: project.id,
-                                          name: StandardEnvironment.dev, color: nil, createdAt: now).insert(db)
-                }
-
-                try db.execute(sql: """
-                    UPDATE secret_values
-                    SET environment_id = ?
-                    WHERE environment_id IS NULL
-                      AND secret_id IN (SELECT id FROM secrets WHERE project_id = ?)
-                """, arguments: [defaultEnvironment.id, project.id])
-
-                if project.activeEnvironment == nil {
-                    try db.execute(sql: """
-                        UPDATE projects
-                        SET active_environment = ?, updated_at = ?
-                        WHERE id = ?
-                    """, arguments: [defaultEnvironment.name, now, project.id])
-                }
-            }
-        }
-
-        migrator.registerMigration("v5") { db in
-            try db.alter(table: "secrets") { t in
-                t.add(column: "agent_access", .text)
-                    .notNull()
-                    .defaults(to: "allowed")
-            }
-        }
-
-        migrator.registerMigration("v6") { db in
-            try db.alter(table: "activity_log") { t in
-                t.add(column: "agent", .text)
-                t.add(column: "action", .text)
-                    .notNull()
-                    .defaults(to: ActivityLogEntry.Action.read.rawValue)
-            }
-        }
-
-        // ADR 0019: the Developer ID team of the genuine signed binary that
-        // brokered the read, when verified. Nullable/additive — existing rows
-        // and app-local/dev reads stay nil.
-        migrator.registerMigration("v7") { db in
-            try db.alter(table: "activity_log") { t in
-                t.add(column: "peer_team", .text)
-            }
-        }
-
-        // Activity log: date index, so the newest entries and the purge stay fast.
-        migrator.registerMigration("v8") { db in
-            try db.execute(sql: "CREATE INDEX IF NOT EXISTS activity_log_accessed_at ON activity_log(accessed_at)")
-        }
-
-        try migrator.migrate(db)
+        try db.execute("INSERT INTO config (key, value) VALUES ('active_project_id', ?)", [projectId])
     }
 }

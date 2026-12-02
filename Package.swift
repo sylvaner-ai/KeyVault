@@ -9,7 +9,6 @@ let package = Package(
         .executable(name: "KeyVaultApp", targets: ["KeyVaultApp"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/groue/GRDB.swift", from: "6.0.0"),
         .package(url: "https://github.com/P-H-C/phc-winner-argon2.git", revision: "f57e61e19229e23c4445b85494dbf7c07de721cb"),
         .package(url: "https://github.com/xnth97/SymbolPicker.git", .upToNextMajor(from: "1.6.0")),
     ],
@@ -17,7 +16,6 @@ let package = Package(
         .target(
             name: "KeyVaultCore",
             dependencies: [
-                .product(name: "GRDB", package: "GRDB.swift"),
                 .product(name: "argon2", package: "phc-winner-argon2"),
             ],
             path: "Sources/KeyVaultCore",

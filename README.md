@@ -111,5 +111,5 @@ Pour **changer de Mac**, utilisez l'archive à mot de passe (Réglages → Sauve
 
 ## Licence
 
-MIT, voir [`LICENSE`](LICENSE). Copyright © 2023 Ruben González Alonso. Dépendances : GRDB (MIT),
+MIT, voir [`LICENSE`](LICENSE). Copyright © 2023 Ruben González Alonso. Dépendances :
 phc-winner-argon2 (CC0 / Apache-2.0), SymbolPicker (MIT).

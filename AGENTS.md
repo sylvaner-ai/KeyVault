@@ -16,10 +16,10 @@ Gestionnaire personnel de secrets pour macOS (SwiftUI, barre des menus). Usage p
 
 ## Code
 
-- `Sources/KeyVaultCore` : coffre, stockage GRDB, crypto, formats d'import/export, sauvegardes.
+- `Sources/KeyVaultCore` : coffre, stockage SQLite direct (`Storage/SQLiteDatabase.swift`, aucune dépendance), crypto, formats d'import/export, sauvegardes.
 - `Sources/KeyVaultApp` : application SwiftUI.
 - `Tests/KeyVaultCoreTests` : tests du cœur (`swift test`, macOS uniquement).
-- Les colonnes SQLite `agent_access`, `agent`, `peer_team` et `projects.path` restent dans le schéma mais ne sont plus lues par l'interface.
+- Schéma versionné par `PRAGMA user_version` (`VaultStoreMigrations`). Les colonnes SQLite `agent_access`, `agent`, `peer_team` et `projects.path` restent dans le schéma mais ne sont plus lues par l'interface.
 - `Sources/KeyVaultApp/Views` : `MainWindow` (fenêtre à trois zones), `VaultPopover` (barre des menus), `SettingsView` (⌘,), `Sheets` (ajout, édition, projet, historique).
 
 ## Contraintes

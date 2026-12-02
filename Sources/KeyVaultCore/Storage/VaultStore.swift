@@ -1,13 +1,10 @@
 import Foundation
-import GRDB
 
 final class VaultStore {
-    let db: DatabaseQueue
+    let db: SQLiteDatabase
 
     init(path: String) throws {
-        var config = Configuration()
-        config.journalMode = .wal
-        db = try DatabaseQueue(path: path, configuration: config)
+        db = try SQLiteDatabase(path: path)
         try migrate()
     }
 }

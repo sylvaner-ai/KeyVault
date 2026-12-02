@@ -1,5 +1,4 @@
 import Foundation
-import GRDB
 
 extension VaultStore {
     // MARK: - Activity Log
@@ -8,37 +7,41 @@ extension VaultStore {
     static let activityRetention = 1000
 
     func insertActivityLog(_ record: ActivityLogRecord) throws {
-        try db.write { db in
-            try record.insert(db)
-            try db.execute(sql: """
+        try db.transaction {
+            try db.execute("""
+                INSERT INTO activity_log (id, secret_name, project_name, environment_name, source, accessed_at, action)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, [record.id, record.secretName, record.projectName, record.environmentName,
+                  record.source, record.accessedAt, record.action])
+            try db.execute("""
                 DELETE FROM activity_log WHERE accessed_at < (
                     SELECT accessed_at FROM activity_log ORDER BY accessed_at DESC LIMIT 1 OFFSET ?
                 )
-            """, arguments: [Self.activityRetention - 1])
+            """, [Self.activityRetention - 1])
         }
     }
 
     func fetchActivityLogs(limit: Int = 100, filter: ActivityFilter = ActivityFilter()) throws -> [ActivityLogRecord] {
-        var request = ActivityLogRecord.all()
+        var conditions: [String] = []
+        var arguments: [SQLConvertible] = []
         if let projectName = filter.projectName {
-            request = request.filter(Column("project_name") == projectName)
+            conditions.append("project_name = ?")
+            arguments.append(projectName)
         }
         if let action = filter.action {
-            request = request.filter(Column("action") == action.rawValue)
+            conditions.append("action = ?")
+            arguments.append(action.rawValue)
         }
         let term = filter.search.trimmingCharacters(in: .whitespaces)
         if !term.isEmpty {
-            let pattern = "%\(term)%"
-            request = request.filter(
-                Column("secret_name").like(pattern)
-                    || Column("environment_name").like(pattern)
-            )
+            conditions.append("(secret_name LIKE ? OR environment_name LIKE ?)")
+            arguments.append("%\(term)%")
+            arguments.append("%\(term)%")
         }
-        return try db.read { db in
-            try request
-                .order(Column("accessed_at").desc)
-                .limit(limit)
-                .fetchAll(db)
-        }
+        let whereClause = conditions.isEmpty ? "" : "WHERE " + conditions.joined(separator: " AND ")
+        arguments.append(limit)
+        return try db.query("""
+            SELECT * FROM activity_log \(whereClause) ORDER BY accessed_at DESC LIMIT ?
+        """, arguments).map { try ActivityLogRecord(row: $0) }
     }
 }
