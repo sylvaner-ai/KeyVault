@@ -52,6 +52,44 @@ extension VaultStore {
         }
     }
 
+    /// Secrets whose name or note contains every word of `tokens`, in every project.
+    /// Only metadata is read: no value is selected or decrypted.
+    func searchSecrets(tokens: [String], limit: Int) throws -> [SecretSearchHit] {
+        var conditions: [String] = []
+        var arguments: [SQLConvertible] = []
+        for token in tokens {
+            let escaped = token
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "%", with: "\\%")
+                .replacingOccurrences(of: "_", with: "\\_")
+            let pattern = "%\(escaped)%"
+            conditions.append("(s.name LIKE ? ESCAPE '\\' OR s.description LIKE ? ESCAPE '\\')")
+            arguments.append(pattern)
+            arguments.append(pattern)
+        }
+        arguments.append(limit)
+        let rows = try db.query("""
+            SELECT s.id AS secret_id, s.name AS secret_name, s.description AS secret_description,
+                   p.id AS project_id, p.name AS project_name, p.icon AS project_icon,
+                   e.name AS environment_name
+            FROM secrets s
+            JOIN projects p ON p.id = s.project_id
+            JOIN secret_values v ON v.secret_id = s.id
+            LEFT JOIN environments e ON e.id = v.environment_id
+            WHERE \(conditions.joined(separator: " AND "))
+            ORDER BY p.name, s.name, e.name
+            LIMIT ?
+        """, arguments)
+        return try rows.map { row -> SecretSearchHit in
+            SecretSearchHit(
+                secretId: try row.text("secret_id"), name: try row.text("secret_name"),
+                description: row.optionalText("secret_description"),
+                projectId: try row.text("project_id"), projectName: try row.text("project_name"),
+                projectIcon: row.optionalText("project_icon"),
+                environment: row.optionalText("environment_name") ?? StandardEnvironment.prod)
+        }
+    }
+
     func secretCount(projectId: String) throws -> Int {
         try db.query("SELECT COUNT(*) AS n FROM secrets WHERE project_id = ?", [projectId]).first?.integer("n") ?? 0
     }

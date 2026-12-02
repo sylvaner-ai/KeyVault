@@ -452,6 +452,14 @@ public final class Vault {
         }
     }
 
+    /// Instant search by secret name or note, across every project. Every word must match.
+    /// Values are never read, so this works with no key loaded.
+    public func searchSecrets(query: String, limit: Int = 100) throws -> [SecretSearchHit] {
+        let tokens = query.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        guard !tokens.isEmpty else { return [] }
+        return try store.searchSecrets(tokens: tokens, limit: limit)
+    }
+
     // MARK: - Activity Log
 
     public func logAccess(secretName: String, projectName: String, environmentName: String, source: ActivityLogEntry.AccessSource, action: ActivityLogEntry.Action = .read) {

@@ -400,22 +400,54 @@ final class VaultViewModel {
         }
     }
 
-    func update(
-        name: String,
-        value: String,
-        description: String?
-    ) {
+    /// Remplace la valeur d'un secret dans l'environnement affiché.
+    @discardableResult
+    func setValue(of secret: SecretSummary, to value: String) -> Bool {
+        renewSession()
+        guard let project = selectedProject, !value.isEmpty else { return false }
+        do {
+            let target = selectedEnvironment?.name
+            _ = try Vault.shared.set(name: secret.name, value: value, projectId: project.id, environmentName: target)
+            logActivity(secret.name, project: project, environment: target, action: .updated)
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    /// Change la note d'un secret. Une note vide l'efface.
+    func setNote(of secret: SecretSummary, to note: String) {
         renewSession()
         guard let project = selectedProject else { return }
         do {
-            let desc = description.flatMap { $0.isEmpty ? nil : $0 }
-            try Vault.shared.setDescription(name: name, description: desc, projectId: project.id)
-            let target = selectedEnvironment?.name
-            _ = try Vault.shared.set(name: name, value: value, projectId: project.id, environmentName: target)
-            logActivity(name, project: project, environment: target, action: .updated)
+            let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+            try Vault.shared.setDescription(name: secret.name, description: trimmed.isEmpty ? nil : trimmed,
+                                            projectId: project.id)
             reloadSecrets()
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: - Recherche dans tous les projets
+
+    /// Secrets dont le nom ou la note correspond, dans tous les projets. Aucune valeur n'est lue.
+    func searchAllProjects(_ query: String) -> [SecretSearchHit] {
+        guard !isLocked else { return [] }
+        renewSession()
+        return (try? Vault.shared.searchSecrets(query: query)) ?? []
+    }
+
+    /// Affiche le projet et l'environnement d'un résultat de recherche.
+    func open(_ hit: SecretSearchHit) {
+        renewSession()
+        if selectedProject?.id != hit.projectId, let project = projects.first(where: { $0.id == hit.projectId }) {
+            selectProject(project)
+        }
+        if selectedEnvironment?.name != hit.environment,
+           let environment = environments.first(where: { $0.name == hit.environment }) {
+            makeEnvironmentActive(environment)
         }
     }
 

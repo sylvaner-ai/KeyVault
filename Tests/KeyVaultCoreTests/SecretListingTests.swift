@@ -42,6 +42,38 @@ final class SecretListingTests: XCTestCase {
         XCTAssertEqual(try vault.get(name: "TOKEN", projectId: project.id, environmentName: "Prod").value, "s3cret")
     }
 
+    func testSearchFindsSecretsInEveryProjectWithoutValues() throws {
+        let vault = try makeVault()
+        let shop = try vault.addProject(name: "shop", icon: "cart")
+        let blog = try vault.addProject(name: "blog")
+        _ = try vault.add(name: "STRIPE_KEY", value: "sk-live-123", description: "Paiements", projectId: shop.id, environmentName: "Prod")
+        _ = try vault.add(name: "STRIPE_KEY", value: "sk-test-456", projectId: shop.id, environmentName: "Dev")
+        _ = try vault.add(name: "DB_URL", value: "postgres://secret-host", projectId: blog.id, environmentName: "Prod")
+        _ = try vault.add(name: "STRIPE_WEBHOOK", value: "whsec", projectId: blog.id, environmentName: "Prod")
+
+        let hits = try vault.searchSecrets(query: "stripe")
+        XCTAssertEqual(hits.map(\.name), ["STRIPE_WEBHOOK", "STRIPE_KEY", "STRIPE_KEY"])
+        XCTAssertEqual(hits.map(\.projectName), ["blog", "shop", "shop"])
+        XCTAssertEqual(Set(hits.map(\.environment)), ["Dev", "Prod"])
+        XCTAssertEqual(hits.first(where: { $0.projectName == "shop" })?.projectIcon, "cart")
+        XCTAssertFalse(String(describing: hits).contains("sk-live-123"))
+
+        XCTAssertEqual(try vault.searchSecrets(query: "paiements").map(\.name), ["STRIPE_KEY"])
+        XCTAssertEqual(try vault.searchSecrets(query: "stripe key").count, 2)
+        XCTAssertTrue(try vault.searchSecrets(query: "   ").isEmpty)
+        XCTAssertTrue(try vault.searchSecrets(query: "postgres").isEmpty, "values are not searchable")
+    }
+
+    func testSearchTreatsPercentAndUnderscoreAsPlainCharacters() throws {
+        let vault = try makeVault()
+        let project = try vault.addProject(name: "app")
+        _ = try vault.add(name: "A_KEY", value: "1", projectId: project.id, environmentName: "Prod")
+        _ = try vault.add(name: "AXKEY", value: "2", projectId: project.id, environmentName: "Prod")
+
+        XCTAssertEqual(try vault.searchSecrets(query: "A_K").map(\.name), ["A_KEY"])
+        XCTAssertTrue(try vault.searchSecrets(query: "%").isEmpty)
+    }
+
     func testActivityLogKeepsOnlyTheNewestEntries() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

@@ -46,8 +46,10 @@ swift test
    est rangé en **Dev**, tout le reste en **Prod**. Vous pouvez changer d'environnement ensuite.
 4. Copiez une valeur : le presse-papiers est effacé après un délai réglable.
 
-Raccourcis : **⌘F** rechercher, **⌘N** nouveau secret, **⇧⌘N** nouveau projet, **⏎** copier le secret sélectionné,
+Raccourcis : **⌘F** rechercher dans **tous les projets** (un clic sur un résultat ouvre le secret dans son projet), **⌘N** nouveau secret, **⇧⌘N** nouveau projet, **⏎** copier le secret sélectionné,
 **Espace** afficher la valeur, **⇧⌘E** exporter, **⌘L** verrouiller, **⌘,** réglages.
+Double-clic sur un projet pour le renommer, double-clic sur son icône pour la changer. La suppression d'un projet est dans le menu **⋯**.
+Pour modifier un secret : afficher sa valeur (œil), puis la modifier dans son champ. Entrée ou un clic ailleurs enregistre. La note se modifie de la même façon.
 Dans la barre des menus : **⏎** copie, **⌥⏎** copie `NOM=valeur`, **⌘⏎** affiche la valeur.
 
 ## Exporter

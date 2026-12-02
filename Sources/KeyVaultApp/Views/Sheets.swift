@@ -271,99 +271,21 @@ struct NewSecretSheet: View {
     }
 }
 
-// MARK: - Modifier un secret
-
-struct EditSecretSheet: View {
-    @Environment(VaultViewModel.self) private var vault
-    @Environment(\.dismiss) private var dismiss
-
-    let secret: SecretSummary
-    @State private var value = ""
-    @State private var note: String
-    @State private var showValue = false
-
-    init(secret: SecretSummary) {
-        self.secret = secret
-        _note = State(initialValue: secret.description ?? "")
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Modifier le secret")
-                .font(.headline)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Nom").font(.caption).foregroundStyle(.secondary)
-                Text(secret.name).font(.secretName).textSelection(.enabled)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Valeur").font(.caption).foregroundStyle(.secondary)
-                HStack {
-                    Group {
-                        if showValue {
-                            TextField("Valeur", text: $value)
-                        } else {
-                            SecureField("Valeur", text: $value)
-                        }
-                    }
-                    .font(.secretValue)
-                    .textFieldStyle(.roundedBorder)
-                    Button {
-                        showValue.toggle()
-                    } label: {
-                        Image(systemName: showValue ? "eye.slash" : "eye")
-                    }
-                    .buttonStyle(.borderless)
-                }
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Note").font(.caption).foregroundStyle(.secondary)
-                TextField("Facultatif", text: $note, axis: .vertical)
-                    .lineLimit(2...4)
-                    .textFieldStyle(.roundedBorder)
-            }
-
-            HStack {
-                Spacer()
-                Button("Annuler", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button("Enregistrer") {
-                    vault.update(name: secret.name, value: value, description: note)
-                    dismiss()
-                }
-                .keyboardShortcut(.defaultAction)
-                .buttonStyle(BrandButtonStyle())
-                .disabled(value.isEmpty)
-            }
-        }
-        .padding(20)
-        .frame(width: 440)
-        .task { value = vault.value(of: secret) ?? "" }
-    }
-}
-
-// MARK: - Projet
+// MARK: - Nouveau projet
 
 struct ProjectSheet: View {
     @Environment(VaultViewModel.self) private var vault
     @Environment(\.dismiss) private var dismiss
 
-    let project: Project?
-    @State private var name: String
-    @State private var icon: String?
+    @State private var name = ""
+    @State private var icon: String? = "folder"
     @State private var pickingIcon = false
-
-    init(project: Project?) {
-        self.project = project
-        _name = State(initialValue: project?.name ?? "")
-        _icon = State(initialValue: project?.icon ?? "folder")
-    }
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(project == nil ? "Nouveau projet" : "Modifier le projet")
+            Text("Nouveau projet")
                 .font(.headline)
 
             VStack(alignment: .leading, spacing: 4) {
@@ -385,10 +307,13 @@ struct ProjectSheet: View {
                 Spacer()
                 Button("Annuler", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(project == nil ? "Créer" : "Enregistrer") { save() }
-                    .keyboardShortcut(.defaultAction)
-                    .buttonStyle(BrandButtonStyle())
-                    .disabled(trimmedName.isEmpty)
+                Button("Créer") {
+                    vault.addProject(name: trimmedName, icon: icon ?? "folder")
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .buttonStyle(BrandButtonStyle())
+                .disabled(trimmedName.isEmpty)
             }
         }
         .padding(20)
@@ -396,22 +321,6 @@ struct ProjectSheet: View {
         .sheet(isPresented: $pickingIcon) {
             SymbolPicker(symbol: $icon)
         }
-    }
-
-    private func save() {
-        guard let project else {
-            vault.addProject(name: trimmedName, icon: icon ?? "folder")
-            dismiss()
-            return
-        }
-        if (icon ?? "folder") != (project.icon ?? "folder") {
-            vault.setProjectIcon(project, icon: icon ?? "folder")
-        }
-        if trimmedName != project.name,
-           let fresh = vault.projects.first(where: { $0.id == project.id }) {
-            vault.renameProject(fresh, newName: trimmedName)
-        }
-        dismiss()
     }
 }
 
