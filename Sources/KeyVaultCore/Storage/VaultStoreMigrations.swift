@@ -153,6 +153,11 @@ extension VaultStore {
             }
         }
 
+        // Activity log: date index, so the newest entries and the purge stay fast.
+        migrator.registerMigration("v8") { db in
+            try db.execute(sql: "CREATE INDEX IF NOT EXISTS activity_log_accessed_at ON activity_log(accessed_at)")
+        }
+
         try migrator.migrate(db)
     }
 }

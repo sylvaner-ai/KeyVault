@@ -21,3 +21,17 @@ public struct Secret: Codable, Equatable, Hashable {
         self.icon = icon
     }
 }
+
+/// A secret without its value: what lists show. The value is decrypted only on
+/// demand, with `Vault.get`, so plaintext does not sit in memory.
+public struct SecretSummary: Identifiable, Equatable, Hashable {
+    public let id: String
+    public let name: String
+    public let description: String?
+
+    public init(id: String, name: String, description: String?) {
+        self.id = id
+        self.name = name
+        self.description = description
+    }
+}

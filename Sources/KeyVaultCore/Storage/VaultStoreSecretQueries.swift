@@ -32,6 +32,38 @@ extension VaultStore {
         }
     }
 
+    /// Secrets that hold a value in one environment, without reading any value. One query.
+    func fetchSecretRecords(projectId: String, environmentId: String?) throws -> [SecretRecord] {
+        let arguments: [DatabaseValueConvertible?] = [projectId, environmentId]
+        return try db.read { db in
+            try SecretRecord.fetchAll(db, sql: """
+                SELECT s.* FROM secrets s
+                JOIN secret_values v ON v.secret_id = s.id
+                WHERE s.project_id = ? AND v.environment_id IS ?
+                ORDER BY s.name
+            """, arguments: StatementArguments(arguments))
+        }
+    }
+
+    /// Same, with each encrypted value. One query instead of one per secret.
+    func fetchSecretsWithValues(
+        projectId: String, environmentId: String?
+    ) throws -> [(secret: SecretRecord, encryptedValue: Data)] {
+        let arguments: [DatabaseValueConvertible?] = [projectId, environmentId]
+        return try db.read { db in
+            let rows = try Row.fetchAll(db, sql: """
+                SELECT s.*, v.encrypted_value AS value_blob FROM secrets s
+                JOIN secret_values v ON v.secret_id = s.id
+                WHERE s.project_id = ? AND v.environment_id IS ?
+                ORDER BY s.name
+            """, arguments: StatementArguments(arguments))
+            return try rows.map { row -> (secret: SecretRecord, encryptedValue: Data) in
+                let blob: Data = row["value_blob"]
+                return (secret: try SecretRecord(row: row), encryptedValue: blob)
+            }
+        }
+    }
+
     func secretCount(projectId: String) throws -> Int {
         try db.read { db in
             try SecretRecord

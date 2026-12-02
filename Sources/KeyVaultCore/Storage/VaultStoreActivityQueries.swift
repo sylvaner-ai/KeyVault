@@ -4,8 +4,18 @@ import GRDB
 extension VaultStore {
     // MARK: - Activity Log
 
+    /// Newest entries kept. Older ones are deleted on each insert.
+    static let activityRetention = 1000
+
     func insertActivityLog(_ record: ActivityLogRecord) throws {
-        try db.write { db in try record.insert(db) }
+        try db.write { db in
+            try record.insert(db)
+            try db.execute(sql: """
+                DELETE FROM activity_log WHERE accessed_at < (
+                    SELECT accessed_at FROM activity_log ORDER BY accessed_at DESC LIMIT 1 OFFSET ?
+                )
+            """, arguments: [Self.activityRetention - 1])
+        }
     }
 
     func fetchActivityLogs(limit: Int = 100, filter: ActivityFilter = ActivityFilter()) throws -> [ActivityLogRecord] {

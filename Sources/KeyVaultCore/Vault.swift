@@ -435,17 +435,20 @@ public final class Vault {
         try store.deleteSecret(name: name, projectId: projectId)
     }
 
+    /// Secrets of one environment, decrypted. Use `listSummaries` for a listing.
     public func list(projectId: String, environmentName: String? = nil) throws -> [Secret] {
         let key = try requireKey()
-        let secrets = try store.fetchAllSecrets(projectId: projectId)
         let environmentId = try resolveEnvironmentId(name: environmentName, projectId: projectId)
-        return try secrets.compactMap { secretRecord in
-            guard let valueRecord = try store.fetchSecretValue(secretId: secretRecord.id,
-                                                               environmentId: environmentId) else {
-                return nil
-            }
-            let value = try VaultCrypto.decrypt(valueRecord.encryptedValue, using: key)
-            return secretFromRecord(secretRecord, value: value)
+        return try store.fetchSecretsWithValues(projectId: projectId, environmentId: environmentId).map { row in
+            secretFromRecord(row.secret, value: try VaultCrypto.decrypt(row.encryptedValue, using: key))
+        }
+    }
+
+    /// Names and notes of one environment's secrets. No value is read or decrypted.
+    public func listSummaries(projectId: String, environmentName: String? = nil) throws -> [SecretSummary] {
+        let environmentId = try resolveEnvironmentId(name: environmentName, projectId: projectId)
+        return try store.fetchSecretRecords(projectId: projectId, environmentId: environmentId).map {
+            SecretSummary(id: $0.id, name: $0.name, description: $0.description)
         }
     }
 
