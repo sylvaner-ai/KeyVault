@@ -136,7 +136,7 @@ final class AutomaticBackupVaultTests: XCTestCase {
         XCTAssertTrue(try vault.list(projectId: project.id, environmentName: "Prod").isEmpty)
         let snapshot = try XCTUnwrap(vault.listSnapshots().first)
         XCTAssertEqual(snapshot.reason, "delete-secret")
-        XCTAssertEqual(values(in: try vault.readSnapshot(snapshot))["TOKEN@Default"], "keep-me")
+        XCTAssertEqual(values(in: try vault.readSnapshot(snapshot))["TOKEN@Prod"], "keep-me")
     }
 
     func testEditKeepsTheOldValueInTheSnapshotAndRestoreBringsItBack() throws {
@@ -148,7 +148,7 @@ final class AutomaticBackupVaultTests: XCTestCase {
 
         let snapshot = try XCTUnwrap(vault.listSnapshots().first)
         let payload = try vault.readSnapshot(snapshot)
-        XCTAssertEqual(values(in: payload)["TOKEN@Default"], "old")
+        XCTAssertEqual(values(in: payload)["TOKEN@Prod"], "old")
 
         let plan = try vault.planArchiveImport(payload)
         let summary = try vault.importArchive(payload, overwriteKeys: plan.conflictKeys)
@@ -167,7 +167,7 @@ final class AutomaticBackupVaultTests: XCTestCase {
 
         let snapshots = vault.listSnapshots()
         XCTAssertEqual(snapshots.count, 1)
-        XCTAssertEqual(values(in: try vault.readSnapshot(snapshots[0]))["A@Default"], "1")
+        XCTAssertEqual(values(in: try vault.readSnapshot(snapshots[0]))["A@Prod"], "1")
     }
 
     func testNonDestructiveAddDoesNotSnapshot() throws {

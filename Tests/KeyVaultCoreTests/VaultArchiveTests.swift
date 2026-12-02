@@ -128,9 +128,9 @@ final class VaultArchiveVaultTests: XCTestCase {
         try populate(vault)
 
         let result = try vault.exportArchive(passphrase: "pw")
-        // A fresh vault already holds the migration-seeded "Prod" project and its environment.
+        // A fresh vault already holds the migration-seeded "Default" project with its Dev and Prod environments.
         XCTAssertEqual(result.summary.projectCount, 3)
-        XCTAssertEqual(result.summary.environmentCount, 4)
+        XCTAssertEqual(result.summary.environmentCount, 7)
         XCTAssertEqual(result.summary.secretCount, 4)
 
         let payload = try VaultArchive.open(result.data, passphrase: "pw")
@@ -174,8 +174,8 @@ final class VaultArchiveVaultTests: XCTestCase {
         XCTAssertEqual(result.environmentCount, 2)
         XCTAssertEqual(result.count, 4)
         let text = String(decoding: result.data, as: UTF8.self)
-        XCTAssertTrue(text.contains("# [Default]\n"))
-        XCTAssertTrue(text.contains("# [prod]\n"))
+        XCTAssertTrue(text.contains("# [Prod]\n"))
+        XCTAssertTrue(text.contains("# [live]\n"))
         XCTAssertTrue(text.contains("API_KEY=dev-key"))
         XCTAssertTrue(text.contains("API_KEY=prod-key"))
         XCTAssertEqual(EnvFileFormat.parseLoose(text).count, 4, "comment headers are skipped on re-import")
