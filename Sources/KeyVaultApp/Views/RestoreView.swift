@@ -27,6 +27,8 @@ struct RestoreView: View {
     @State private var isWorking = false
     @State private var summary: ArchiveImportSummary?
 
+    private var isTextFile: Bool { fileURL?.pathExtension.lowercased() == "txt" }
+
     private var overwriteKeys: Set<String> {
         guard let plan else { return [] }
         switch strategy {
@@ -38,7 +40,7 @@ struct RestoreView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(preloaded == nil ? "Restaurer une archive" : "Restaurer une sauvegarde automatique").font(.headline)
+            Text(preloaded == nil ? "Restaurer ou importer des projets" : "Restaurer une sauvegarde automatique").font(.headline)
 
             if let summary {
                 resultView(summary)
@@ -81,8 +83,12 @@ struct RestoreView: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
-            SecureField("Mot de passe de l'archive", text: $passphrase)
-            Text("L'archive est déchiffrée en mémoire seulement. Un aperçu s'affiche avant toute modification.")
+            if !isTextFile {
+                SecureField("Mot de passe de l'archive", text: $passphrase)
+            }
+            Text(isTextFile
+                 ? "Fichier .txt exporté par KeyVault (tous les projets). Un aperçu s'affiche avant toute modification."
+                 : "L'archive est déchiffrée en mémoire seulement. Un aperçu s'affiche avant toute modification.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             errorText
@@ -93,7 +99,7 @@ struct RestoreView: View {
                 Button(isWorking ? "Calcul…" : "Aperçu") { preview() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(BrandButtonStyle())
-                    .disabled(fileURL == nil || passphrase.isEmpty || isWorking)
+                    .disabled(fileURL == nil || (!isTextFile && passphrase.isEmpty) || isWorking)
             }
         }
     }
@@ -219,7 +225,7 @@ struct RestoreView: View {
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.message = "Choisissez une archive KeyVault (.keyvault)."
+        panel.message = "Choisissez une archive KeyVault (.keyvault) ou un fichier .txt de projets."
         if panel.runModal() == .OK { fileURL = panel.url }
     }
 
@@ -227,6 +233,22 @@ struct RestoreView: View {
         failure = nil
         guard let fileURL, !isWorking else { return }
         let secret = passphrase
+        if isTextFile {
+            do {
+                let text = try String(contentsOf: fileURL, encoding: .utf8)
+                let parsed = EnvFileFormat.parseVault(text)
+                guard parsed.secretCount > 0 else {
+                    failure = "Aucun projet reconnu. Chaque projet doit commencer par une ligne « # === Nom du projet === », puis « # [Dev] » ou « # [Prod] »."
+                    return
+                }
+                guard let computed = vault.planArchiveImport(parsed) else { return }
+                payload = parsed
+                plan = computed
+            } catch {
+                failure = "Impossible de lire ce fichier (texte UTF-8 attendu)."
+            }
+            return
+        }
         isWorking = true
         Task {
             defer { isWorking = false }

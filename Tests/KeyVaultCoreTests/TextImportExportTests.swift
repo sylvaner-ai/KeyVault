@@ -89,4 +89,33 @@ final class TextImportExportTests: XCTestCase {
     func testPlainTextExportOfNothingIsEmpty() {
         XCTAssertEqual(EnvFileFormat.renderPlain([]), "")
     }
+
+    // MARK: Tous les projets
+
+    func testVaultTextRoundTripsProjectsEnvironmentsAndTrickyValues() {
+        let payload = VaultArchivePayload(createdAt: "2026-01-01T00:00:00Z", projects: [
+            ArchiveProject(name: "App A", environments: [ArchiveEnvironment(name: "Dev"), ArchiveEnvironment(name: "Prod")], secrets: [
+                ArchiveSecret(name: "API_KEY", values: [
+                    ArchiveValue(environment: "Dev", value: "dev-1"),
+                    ArchiveValue(environment: "Prod", value: "prod 1 \"x\"")]),
+                ArchiveSecret(name: "MULTI", values: [ArchiveValue(environment: "Prod", value: "a\nb")]),
+            ]),
+            ArchiveProject(name: "B", environments: [ArchiveEnvironment(name: "Prod")], secrets: [
+                ArchiveSecret(name: "TOKEN", values: [ArchiveValue(environment: "Prod", value: "t")]),
+            ]),
+        ])
+        let parsed = EnvFileFormat.parseVault(EnvFileFormat.renderVault(payload))
+        XCTAssertEqual(parsed.projects.map(\.name), ["App A", "B"])
+        let first = parsed.projects[0]
+        XCTAssertEqual(first.secrets.first { $0.name == "API_KEY" }?.values.sorted { $0.environment < $1.environment },
+                       [ArchiveValue(environment: "Dev", value: "dev-1"),
+                        ArchiveValue(environment: "Prod", value: "prod 1 \"x\"")])
+        XCTAssertEqual(first.secrets.first { $0.name == "MULTI" }?.values.first?.value, "a\nb")
+        XCTAssertEqual(parsed.projects[1].secrets.first?.values.first?.value, "t")
+    }
+
+    func testVaultTextWithoutHeadersHoldsNoProject() {
+        XCTAssertTrue(EnvFileFormat.parseVault("API_KEY=abc\n").projects.isEmpty)
+    }
 }
+

@@ -43,6 +43,84 @@ public enum EnvFileFormat {
         }.joined(separator: "\n")
     }
 
+    // MARK: - Tout le coffre en un seul .txt
+
+    private static let projectHeader = try! NSRegularExpression(pattern: #"^# === (.+) ===$"#)
+    private static let environmentHeader = try! NSRegularExpression(pattern: #"^# \[(.+)\]$"#)
+
+    private static func headerTitle(_ regex: NSRegularExpression, in line: String) -> String? {
+        let range = NSRange(line.startIndex..., in: line)
+        guard let match = regex.firstMatch(in: line, range: range),
+              let titleRange = Range(match.range(at: 1), in: line) else { return nil }
+        return String(line[titleRange]).trimmingCharacters(in: .whitespaces)
+    }
+
+    private static func singleLine(_ text: String) -> String {
+        text.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ")
+    }
+
+    /// Renders every project as one `.txt`: a `# === Projet ===` line, then one
+    /// `# [Environnement]` section per environment that holds secrets. `parseVault` reads it back.
+    public static func renderVault(_ payload: VaultArchivePayload) -> String {
+        payload.projects.compactMap { project -> String? in
+            var environments: [String] = []
+            for secret in project.secrets {
+                for value in secret.values where !environments.contains(value.environment) {
+                    environments.append(value.environment)
+                }
+            }
+            let sections = environments.sorted().map { environment in
+                (environment: environment, pairs: project.secrets.compactMap { secret in
+                    secret.values.first { $0.environment == environment }
+                        .map { (name: secret.name, value: $0.value) }
+                })
+            }
+            let body = renderProject(sections)
+            guard !body.isEmpty else { return nil }
+            return "# === \(singleLine(project.name)) ===\n" + body
+        }.joined(separator: "\n")
+    }
+
+    /// Reads a file written by `renderVault`. Lines outside a project and an environment
+    /// section are ignored. The result feeds the same preview and import as an archive.
+    public static func parseVault(_ content: String) -> VaultArchivePayload {
+        var order: [String] = []
+        var sections: [String: [(environment: String, lines: [String])]] = [:]
+        var project: String?
+        for rawLine in content.components(separatedBy: .newlines) {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            if let title = headerTitle(projectHeader, in: line) {
+                project = title
+                if sections[title] == nil { order.append(title); sections[title] = [] }
+            } else if let project, let title = headerTitle(environmentHeader, in: line) {
+                sections[project, default: []].append((environment: title, lines: []))
+            } else if let project, !(sections[project] ?? []).isEmpty {
+                sections[project]![sections[project]!.count - 1].lines.append(rawLine)
+            }
+        }
+        let projects = order.map { name -> ArchiveProject in
+            var environments: [ArchiveEnvironment] = []
+            var secrets: [ArchiveSecret] = []
+            for section in sections[name] ?? [] {
+                if !environments.contains(where: { $0.name == section.environment }) {
+                    environments.append(ArchiveEnvironment(name: section.environment))
+                }
+                for pair in parse(section.lines.joined(separator: "\n")) {
+                    let value = ArchiveValue(environment: section.environment, value: pair.value)
+                    if let index = secrets.firstIndex(where: { $0.name == pair.name }) {
+                        if !secrets[index].values.contains(where: { $0.environment == section.environment }) {
+                            secrets[index].values.append(value)
+                        }
+                    } else {
+                        secrets.append(ArchiveSecret(name: pair.name, values: [value]))
+                    }
+                }
+            }
+            return ArchiveProject(name: name, environments: environments, secrets: secrets)
+        }
+        return VaultArchivePayload(createdAt: ISO8601DateFormatter().string(from: Date()), projects: projects)
+    }
+
     private static func isPlainSafe(_ value: String) -> Bool {
         guard let first = value.first, first != "\"", first != "'", first != "`" else { return false }
         return !value.contains { char in

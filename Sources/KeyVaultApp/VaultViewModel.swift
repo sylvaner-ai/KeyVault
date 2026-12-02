@@ -393,6 +393,27 @@ final class VaultViewModel {
         }
     }
 
+    /// Renomme un secret (dans tous les environnements du projet). Renvoie `true` si c'est fait.
+    @discardableResult
+    func renameSecret(_ secret: SecretSummary, to newName: String) -> Bool {
+        renewSession()
+        guard let project = selectedProject else { return false }
+        do {
+            try Vault.shared.renameSecret(name: secret.name, to: newName, projectId: project.id)
+            reloadSecrets()
+            return true
+        } catch VaultError.secretAlreadyExists {
+            errorMessage = "Un secret nommé « \(newName) » existe déjà dans ce projet."
+            return false
+        } catch VaultError.invalidSecretName {
+            errorMessage = "Nom invalide : lettres, chiffres et _ seulement, sans commencer par un chiffre."
+            return false
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
     /// Remplace la valeur d'un secret dans l'environnement affiché.
     @discardableResult
     func setValue(of secret: SecretSummary, to value: String) -> Bool {
@@ -527,6 +548,17 @@ final class VaultViewModel {
         return ExportReport(
             destination: url, itemCount: result.count,
             detail: "\(project.name) · \(result.environmentCount) environnements · texte brut .txt"
+        )
+    }
+
+    /// Writes every project and environment as one plaintext `.txt` (owner-only, atomic).
+    func exportAllProjectsText(to url: URL) throws -> ExportReport {
+        renewSession()
+        let result = try Vault.shared.exportAllProjectsTextFile()
+        try AtomicFileWriter.write(result.data, to: url)
+        return ExportReport(
+            destination: url, itemCount: result.summary.secretCount,
+            detail: "\(result.summary.projectCount) projets · \(result.summary.environmentCount) environnements · texte brut .txt"
         )
     }
 

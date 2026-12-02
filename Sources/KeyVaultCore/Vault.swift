@@ -263,6 +263,22 @@ public final class Vault {
         try store.updateSecret(record)
     }
 
+    /// Renames a secret in every environment of the project. The id and the values stay.
+    public func renameSecret(name: String, to newName: String, projectId: String) throws {
+        guard newName != name else { return }
+        try Self.validateSecretName(newName)
+        guard var record = try store.fetchSecret(name: name, projectId: projectId) else {
+            throw VaultError.secretNotFound(name)
+        }
+        guard try store.fetchSecret(name: newName, projectId: projectId) == nil else {
+            throw VaultError.secretAlreadyExists(newName)
+        }
+        try snapshotBeforeChange("rename-secret")
+        record.name = newName
+        record.updatedAt = iso8601()
+        try store.updateSecret(record)
+    }
+
     public func set(name: String, value: String, projectId: String,
                     environmentName: String? = nil) throws -> Secret {
         try snapshotBeforeChange("edit-secret")
@@ -487,6 +503,15 @@ public final class Vault {
                              pairs: secrets.map { (name: $0.name, value: $0.value) }))
         }
         return (Data(EnvFileFormat.renderProject(sections).utf8), count, sections.count)
+    }
+
+    /// Plaintext `.txt` of every project and environment (`EnvFileFormat.renderVault`).
+    public func exportAllProjectsTextFile() throws -> (data: Data, summary: ArchiveExportSummary) {
+        let payload = try buildArchivePayload()
+        let summary = ArchiveExportSummary(projectCount: payload.projectCount,
+                                           environmentCount: payload.environmentCount,
+                                           secretCount: payload.secretCount)
+        return (Data(EnvFileFormat.renderVault(payload).utf8), summary)
     }
 
     // MARK: - Full-vault archive

@@ -559,7 +559,8 @@ struct SecretsPane: View {
                                 },
                                 onToggleReveal: { toggleReveal(secret) },
                                 onCopy: { copy(secret, $0) },
-                                onDelete: { secretToDelete = secret }
+                                onDelete: { secretToDelete = secret },
+                                onRename: { vault.renameSecret(secret, to: $0) }
                             )
                             .id(secret.id)
                         }
@@ -643,7 +644,7 @@ struct SecretsPane: View {
             Button("Importer un fichier .env…") { sheet = .newSecret(importMode: true) }
             Button("Exporter…") { sheet = .export }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
-            Button("Restaurer une archive…") { sheet = .restore }
+            Button("Importer des projets (.txt) ou une archive…") { sheet = .restore }
             Divider()
             Button("Copier tout en .env") {
                 vault.copyEnvFile()
@@ -707,16 +708,18 @@ private struct SecretRow: View {
     let onToggleReveal: () -> Void
     let onCopy: (VaultViewModel.CopyFormat) -> Void
     let onDelete: () -> Void
+    let onRename: (String) -> Bool
 
     @State private var hovering = false
+    @State private var isEditing = false
+    @State private var draft = ""
+    @FocusState private var fieldFocused: Bool
 
     private var isRevealed: Bool { revealedValue != nil }
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(secret.name)
-                .font(.secretNameCompact)
-                .lineLimit(1)
+            nameView
                 .frame(width: nameWidth, alignment: .leading)
             Text(revealedValue ?? Mask.text)
                 .font(.secretValueCompact)
@@ -747,8 +750,10 @@ private struct SecretRow: View {
         .help(secret.description ?? "")
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
+        .onTapGesture(count: 2) { startEditing() }
         .onTapGesture(perform: onSelect)
         .contextMenu {
+            Button("Renommer") { startEditing() }
             Button("Copier la valeur") { onCopy(.value) }
             Button("Copier NOM=valeur") { onCopy(.dotenvLine) }
             Button(isRevealed ? "Masquer la valeur" : "Afficher la valeur", action: onToggleReveal)
@@ -758,6 +763,43 @@ private struct SecretRow: View {
     }
 
     private var showActions: Bool { isSelected || hovering || isRevealed }
+
+    @ViewBuilder
+    private var nameView: some View {
+        if isEditing {
+            TextField("Nom du secret", text: $draft)
+                .textFieldStyle(.plain)
+                .font(.secretNameCompact)
+                .focused($fieldFocused)
+                .onSubmit(commit)
+                .onExitCommand(perform: cancel)
+                .onChange(of: fieldFocused) { _, focused in
+                    if !focused { commit() }
+                }
+        } else {
+            Text(secret.name)
+                .font(.secretNameCompact)
+                .lineLimit(1)
+        }
+    }
+
+    private func startEditing() {
+        onSelect()
+        draft = secret.name
+        isEditing = true
+        DispatchQueue.main.async { fieldFocused = true }
+    }
+
+    private func commit() {
+        guard isEditing else { return }
+        isEditing = false
+        let name = draft.trimmingCharacters(in: .whitespaces)
+        if !name.isEmpty && name != secret.name { _ = onRename(name) }
+    }
+
+    private func cancel() {
+        isEditing = false
+    }
 
     private var rowBackground: Color {
         if isSelected { return Color.brand.opacity(0.16) }
