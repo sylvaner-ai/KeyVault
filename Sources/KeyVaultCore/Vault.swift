@@ -21,7 +21,7 @@ public final class Vault {
 
     // The daemon serves on background threads while the app uses Vault.shared on
     // the main thread (ADR 0014), so the shared key/store are lock-guarded. The
-    // lock is never held across a Keychain or DB call (GRDB serializes the DB
+    // lock is never held across a Keychain or DB call (the SQLite wrapper serializes the DB
     // itself) and never re-entered, so it can't deadlock.
     private let stateLock = NSLock()
     private var _key: SymmetricKey?
@@ -172,27 +172,8 @@ public final class Vault {
         return VaultEnvironment(id: record.id, projectId: record.projectId, name: record.name, color: record.color)
     }
 
-    public func deleteEnvironment(name: String, projectId: String) throws {
-        guard let environment = try store.fetchEnvironment(name: name, projectId: projectId) else {
-            throw VaultError.environmentNotFound(name)
-        }
-        guard try store.secretValueCount(environmentId: environment.id) == 0 else {
-            throw VaultError.environmentContainsSecrets(name)
-        }
-        try store.deleteEnvironment(name: name, projectId: projectId)
-    }
-
-    public func deleteEnvironmentIncludingContents(name: String, projectId: String) throws {
-        try snapshotBeforeChange("delete-environment")
-        try store.deleteEnvironmentIncludingContents(name: name, projectId: projectId)
-    }
-
     public func renameProject(id: String, newName: String) throws {
         try store.renameProject(id: id, newName: newName)
-    }
-
-    public func renameEnvironment(id: String, newName: String, projectId: String) throws {
-        try store.renameEnvironment(id: id, newName: newName, projectId: projectId)
     }
 
     public func setProjectIcon(id: String, icon: String?) throws {
@@ -202,14 +183,6 @@ public final class Vault {
         record.icon = icon.flatMap { $0.isEmpty ? nil : $0 }
         record.updatedAt = iso8601()
         try store.updateProject(record)
-    }
-
-    public func setEnvironmentColor(id: String, color: String?) throws {
-        guard var record = try store.fetchEnvironment(id: id) else {
-            throw VaultError.environmentNotFound(id)
-        }
-        record.color = color.flatMap { $0.isEmpty ? nil : $0 }
-        try store.updateEnvironment(record)
     }
 
     // MARK: - Secret CRUD
@@ -313,36 +286,8 @@ public final class Vault {
         return secretFromRecord(secretRecord, value: value)
     }
 
-    /// Apply parsed `.env` key/value pairs to a project + environment.
-    /// Existing secrets are skipped unless `overwrite` is set. Shared by the
-    /// CLI (`import`, `init --from-env`) and the app so summaries stay consistent.
-    @discardableResult
-    public func importEnv(
-        pairs: [(name: String, value: String)],
-        projectId: String,
-        environmentName: String? = nil,
-        overwrite: Bool = false
-    ) throws -> ImportSummary {
-        if overwrite { try snapshotBeforeChange("import-overwrite") }
-        var added = 0, updated = 0, skipped = 0
-        for (name, value) in pairs {
-            do {
-                _ = try add(name: name, value: value, projectId: projectId, environmentName: environmentName)
-                added += 1
-            } catch VaultError.secretAlreadyExists {
-                if overwrite {
-                    _ = try performSet(name: name, value: value, projectId: projectId, environmentName: environmentName)
-                    updated += 1
-                } else {
-                    skipped += 1
-                }
-            }
-        }
-        return ImportSummary(added: added, updated: updated, skipped: skipped)
-    }
-
-    /// Same as `importEnv(pairs:projectId:environmentName:overwrite:)` but only the
-    /// names in `overwriteNames` are replaced; every other existing secret is kept.
+    /// Imports pairs into one environment. Only the names in `overwriteNames` are
+    /// replaced; every other existing secret is kept.
     @discardableResult
     public func importEnv(
         pairs: [(name: String, value: String)],
@@ -474,26 +419,6 @@ public final class Vault {
         return ImportSummary(added: added, updated: updated, skipped: skipped)
     }
 
-    public func createProjectFromEnv(
-        name: String,
-        environmentName: String,
-        pairs: [(name: String, value: String)],
-        overwrite: Bool = false
-    ) throws -> (project: Project, environmentName: String, summary: ImportSummary) {
-        let created = try addProject(name: name, icon: "folder")
-
-        let target = environmentName.isEmpty ? StandardEnvironment.prod : environmentName
-        if try environment(name: target, projectId: created.id) == nil {
-            _ = try addEnvironment(name: target, projectId: created.id)
-        }
-        try setActiveEnvironment(name: target, projectId: created.id)
-
-        let summary = try importEnv(pairs: pairs, projectId: created.id,
-                                    environmentName: target, overwrite: overwrite)
-        try setActiveProject(id: created.id)
-        return (try project(id: created.id), target, summary)
-    }
-
     public func moveSecretToEnvironment(name: String, projectId: String,
                                         fromEnvironmentName: String?,
                                         toEnvironmentName: String?) throws {
@@ -505,177 +430,37 @@ public final class Vault {
         try store.moveSecretValue(secretId: secretRecord.id, fromEnvironmentId: fromEnvId, toEnvironmentId: toEnvId)
     }
 
-    public func moveSecretToProject(name: String, fromProjectId: String, toProjectId: String,
-                                     fromEnvironmentName: String?) throws {
-        let key = try requireKey()
-        try snapshotBeforeChange("move-secret")
-        guard let secretRecord = try store.fetchSecret(name: name, projectId: fromProjectId) else {
-            throw VaultError.secretNotFound(name)
-        }
-        if try store.fetchSecret(name: name, projectId: toProjectId) != nil {
-            throw VaultError.secretAlreadyExists(name)
-        }
-        let fromEnvId = try resolveEnvironmentId(name: fromEnvironmentName, projectId: fromProjectId)
-        guard let valueRecord = try store.fetchSecretValue(secretId: secretRecord.id,
-                                                           environmentId: fromEnvId) else {
-            throw VaultError.secretNotFound(name)
-        }
-        let value = try VaultCrypto.decrypt(valueRecord.encryptedValue, using: key)
-        _ = try add(name: name, value: value, description: secretRecord.description, icon: secretRecord.icon,
-                    projectId: toProjectId, environmentName: nil)
-        try store.deleteSecret(name: name, projectId: fromProjectId)
-    }
-
     public func delete(name: String, projectId: String) throws {
         try snapshotBeforeChange("delete-secret")
         try store.deleteSecret(name: name, projectId: projectId)
     }
 
+    /// Secrets of one environment, decrypted. Use `listSummaries` for a listing.
     public func list(projectId: String, environmentName: String? = nil) throws -> [Secret] {
         let key = try requireKey()
-        let secrets = try store.fetchAllSecrets(projectId: projectId)
         let environmentId = try resolveEnvironmentId(name: environmentName, projectId: projectId)
-        return try secrets.compactMap { secretRecord in
-            guard let valueRecord = try store.fetchSecretValue(secretId: secretRecord.id,
-                                                               environmentId: environmentId) else {
-                return nil
-            }
-            let value = try VaultCrypto.decrypt(valueRecord.encryptedValue, using: key)
-            return secretFromRecord(secretRecord, value: value)
+        return try store.fetchSecretsWithValues(projectId: projectId, environmentId: environmentId).map { row in
+            secretFromRecord(row.secret, value: try VaultCrypto.decrypt(row.encryptedValue, using: key))
         }
     }
 
-    public func listInfo(projectId: String) throws -> [SecretInfo] {
-        try store.fetchAllSecrets(projectId: projectId).map {
-            SecretInfo(name: $0.name, description: $0.description, icon: $0.icon)
+    /// Names and notes of one environment's secrets. No value is read or decrypted.
+    public func listSummaries(projectId: String, environmentName: String? = nil) throws -> [SecretSummary] {
+        let environmentId = try resolveEnvironmentId(name: environmentName, projectId: projectId)
+        return try store.fetchSecretRecords(projectId: projectId, environmentId: environmentId).map {
+            SecretSummary(id: $0.id, name: $0.name, description: $0.description)
         }
     }
 
-    /// Instant search across every project. Every word of `query` must match the
-    /// secret name, description, project name or an environment name.
-    /// Values are never read or matched, so this works while the vault is locked.
-    public func searchSecrets(query: String, limit: Int = 30) throws -> [SecretSearchHit] {
-        let tokens = query.lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init)
+    /// Instant search by secret name or note, across every project. Every word must match.
+    /// Values are never read, so this works with no key loaded.
+    public func searchSecrets(query: String, limit: Int = 100) throws -> [SecretSearchHit] {
+        let tokens = query.split(whereSeparator: { $0.isWhitespace }).map(String.init)
         guard !tokens.isEmpty else { return [] }
-
-        var hits: [SecretSearchHit] = []
-        for project in try store.fetchAllProjects().sorted(by: { $0.name < $1.name }) {
-            let environmentNameById = Dictionary(
-                uniqueKeysWithValues: try store.fetchAllEnvironments(projectId: project.id).map { ($0.id, $0.name) })
-            for secret in try store.fetchAllSecrets(projectId: project.id).sorted(by: { $0.name < $1.name }) {
-                let environments = Set(try store.fetchAllSecretValues(secretId: secret.id).map { record in
-                    record.environmentId.flatMap { environmentNameById[$0] } ?? StandardEnvironment.prod
-                }).sorted()
-                let haystack = ([secret.name, secret.description ?? "", project.name] + environments)
-                    .joined(separator: " ").lowercased()
-                guard tokens.allSatisfy({ haystack.contains($0) }) else { continue }
-                hits.append(SecretSearchHit(
-                    projectId: project.id, projectName: project.name, name: secret.name,
-                    description: secret.description,
-                    environments: environments))
-                if hits.count >= limit { return hits }
-            }
-        }
-        return hits
-    }
-
-    public func secretCount(projectId: String, environmentName: String? = nil) throws -> Int {
-        let environmentId = try resolveEnvironmentId(name: environmentName, projectId: projectId)
-        return try store.countSecretValuesInEnvironment(projectId: projectId, environmentId: environmentId)
-    }
-
-    public func totalSecretCount(projectId: String) throws -> Int {
-        try store.secretCount(projectId: projectId)
-    }
-
-    public func secretEnvironmentNames(projectId: String) throws -> [String: [String]] {
-        let environments = try store.fetchAllEnvironments(projectId: projectId)
-        let environmentNamesById = Dictionary(uniqueKeysWithValues: environments.map { ($0.id, $0.name) })
-        let secrets = try store.fetchAllSecrets(projectId: projectId)
-
-        let orderedNames = environments.map { $0.name }
-        let orderedIndex = Dictionary(uniqueKeysWithValues: orderedNames.enumerated().map { ($1, $0) })
-        var result: [String: [String]] = [:]
-        for secret in secrets {
-            let values = try store.fetchAllSecretValues(secretId: secret.id)
-            let names = Set(values.map { value in
-                value.environmentId.flatMap { environmentNamesById[$0] } ?? StandardEnvironment.prod
-            })
-            result[secret.name] = names.sorted { (orderedIndex[$0] ?? Int.max) < (orderedIndex[$1] ?? Int.max) }
-        }
-        return result
-    }
-
-    // MARK: - Project Resolution
-
-    public func resolveProject(name: String? = nil, workingDirectory: String? = nil) throws -> Project {
-        if let name {
-            guard let p = try project(name: name) else {
-                throw VaultError.projectNotFound(name)
-            }
-            return p
-        }
-
-        if let dir = workingDirectory,
-           let record = try store.fetchProject(matchingPath: dir) {
-            return projectFromRecord(record)
-        }
-
-        if let activeId = try activeProjectId(),
-           let record = try store.fetchProject(id: activeId) {
-            return projectFromRecord(record)
-        }
-
-        let all = try store.fetchAllProjects()
-        if all.count == 1 { return projectFromRecord(all[0]) }
-
-        throw VaultError.noActiveProject
-    }
-
-    // MARK: - Activity Log
-
-    public func logAccess(secretName: String, projectName: String, environmentName: String, source: ActivityLogEntry.AccessSource, action: ActivityLogEntry.Action = .read) {
-        let record = ActivityLogRecord(
-            id: UUID().uuidString,
-            secretName: secretName,
-            projectName: projectName,
-            environmentName: environmentName,
-            source: source.rawValue,
-            accessedAt: iso8601(),
-            action: action.rawValue
-        )
-        try? store.insertActivityLog(record)
-    }
-
-    public func listActivity(limit: Int = 100, filter: ActivityFilter = ActivityFilter()) throws -> [ActivityLogEntry] {
-        return try store.fetchActivityLogs(limit: limit, filter: filter).map { record in
-            ActivityLogEntry(
-                id: record.id,
-                secretName: record.secretName,
-                projectName: record.projectName,
-                environmentName: record.environmentName,
-                source: ActivityLogEntry.AccessSource(rawValue: record.source) ?? .app,
-                accessedAt: Self.dateFormatter.date(from: record.accessedAt) ?? Date(),
-                action: ActivityLogEntry.Action(rawValue: record.action) ?? .read
-            )
-        }
+        return try store.searchSecrets(tokens: tokens, limit: limit)
     }
 
     // MARK: - Export
-
-    public func export(projectId: String, passphrase: String?) throws -> Data {
-        try exportData(secrets: list(projectId: projectId), passphrase: passphrase)
-    }
-
-    private func exportData(secrets: [Secret], passphrase: String?) throws -> Data {
-        let dict = Dictionary(uniqueKeysWithValues: secrets.map { ($0.name, $0.value) })
-        let json = try JSONSerialization.data(withJSONObject: dict, options: .prettyPrinted)
-
-        if let passphrase {
-            return try encryptExport(json, passphrase: passphrase)
-        }
-        return json
-    }
 
     /// Plaintext `.env` or `.txt` content for one environment. The caller decides
     /// where to write it (use `AtomicFileWriter`, owner-only permissions).
@@ -876,58 +661,6 @@ public final class Vault {
         return summary
     }
 
-    /// Decrypts an encrypted export envelope produced by `export(projectId:passphrase:)`
-    /// and returns the `[name: value]` map it contains. Throws `invalidExportPassphrase`
-    /// when the passphrase is wrong or the file is not a valid encrypted export.
-    public func decryptExport(_ envelope: Data, passphrase: String) throws -> [String: String] {
-        guard envelope.first == 0x02, envelope.count > 13 + 32 else {
-            throw VaultError.invalidExportPassphrase
-        }
-        var offset = envelope.startIndex + 1
-        let iterations = envelope.readUInt32(at: &offset)
-        let memoryKiB = envelope.readUInt32(at: &offset)
-        let parallelism = envelope.readUInt32(at: &offset)
-        let salt = envelope.subdata(in: offset..<(offset + 32))
-        offset += 32
-        let combined = envelope.subdata(in: offset..<envelope.endIndex)
-
-        let parameters = ExportKDFParameters(iterations: iterations, memoryKiB: memoryKiB, parallelism: parallelism)
-        do {
-            let derivedKey = try VaultCrypto.deriveExportKey(from: passphrase, salt: salt, parameters: parameters)
-            let sealedBox = try AES.GCM.SealedBox(combined: combined)
-            let json = try AES.GCM.open(sealedBox, using: derivedKey)
-            guard let dict = try JSONSerialization.jsonObject(with: json) as? [String: String] else {
-                throw VaultError.invalidExportPassphrase
-            }
-            return dict
-        } catch let error as VaultError {
-            throw error
-        } catch {
-            throw VaultError.invalidExportPassphrase
-        }
-    }
-
-    private func encryptExport(_ data: Data, passphrase: String) throws -> Data {
-        let kdfParameters = ExportKDFParameters.current
-        let salt = try VaultCrypto.generateSalt()
-        let derivedKey = try VaultCrypto.deriveExportKey(
-            from: passphrase,
-            salt: salt,
-            parameters: kdfParameters
-        )
-        guard let combined = try AES.GCM.seal(data, using: derivedKey).combined else {
-            throw VaultError.encryptionFailed
-        }
-        var envelope = Data()
-        envelope.append(0x02)
-        envelope.appendUInt32(kdfParameters.iterations)
-        envelope.appendUInt32(kdfParameters.memoryKiB)
-        envelope.appendUInt32(kdfParameters.parallelism)
-        envelope.append(salt)
-        envelope.append(combined)
-        return envelope
-    }
-
     // MARK: - Helpers
 
     private func requireKey() throws -> SymmetricKey {
@@ -984,22 +717,8 @@ public final class Vault {
     }
 }
 
-private extension Data {
-    mutating func appendUInt32(_ value: UInt32) {
-        var bigEndian = value.bigEndian
-        Swift.withUnsafeBytes(of: &bigEndian) { append(contentsOf: $0) }
-    }
-
-    func readUInt32(at offset: inout Index) -> UInt32 {
-        let bytes = self[offset..<(offset + 4)]
-        offset += 4
-        return bytes.reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
-    }
-}
-
 public extension Notification.Name {
     /// Posted by `Vault.setActiveEnvironment` whenever a project's active
-    /// environment changes, so the app can refresh the menu bar + manager when an
-    /// agent (via the daemon) or the CLI switches it (ADR 0016).
+    /// environment changes, so the menu bar and the main window refresh.
     static let keyvaultActiveEnvironmentDidChange = Notification.Name("keyvaultActiveEnvironmentDidChange")
 }

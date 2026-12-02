@@ -87,14 +87,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let window = note.object as? NSWindow,
                   window.identifier?.rawValue == "main" else { return }
             window.isMovableByWindowBackground = true
-            self?.updateActivationPolicy()
+            MainActor.assumeIsolated { self?.updateActivationPolicy() }
         }
         let closed = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification, object: nil, queue: .main
         ) { [weak self] note in
             guard let window = note.object as? NSWindow,
                   window.identifier?.rawValue == "main" else { return }
-            self?.updateActivationPolicy(excluding: window)
+            MainActor.assumeIsolated { self?.updateActivationPolicy(excluding: window) }
         }
         activationPolicyObservers = [opened, closed]
     }

@@ -1,26 +1,21 @@
 import AppKit
 import SwiftUI
 import KeyVaultCore
+import SymbolPicker
 
 /// Ce que la fenêtre principale peut présenter en feuille.
 enum MainSheet: Identifiable {
     case newSecret(importMode: Bool)
     case newProject
-    case editProject(Project)
-    case editSecret(Secret)
     case export
     case restore
-    case activity
 
     var id: String {
         switch self {
         case .newSecret(let importMode): return importMode ? "import" : "newSecret"
         case .newProject: return "newProject"
-        case .editProject(let project): return "editProject-\(project.id)"
-        case .editSecret(let secret): return "editSecret-\(secret.id)"
         case .export: return "export"
         case .restore: return "restore"
-        case .activity: return "activity"
         }
     }
 }
@@ -29,7 +24,14 @@ enum MainSheet: Identifiable {
 struct MainWindow: View {
     @Environment(VaultViewModel.self) private var vault
     @State private var sheet: MainSheet?
-    @State private var projectToDelete: Project?
+    @State private var query = ""
+    @State private var hits: [SecretSearchHit] = []
+    /// Secret à sélectionner dans le projet qu'un résultat de recherche vient d'ouvrir.
+    @State private var pendingSecret: SecretSummary.ID?
+
+    private var isSearching: Bool {
+        !query.trimmingCharacters(in: .whitespaces).isEmpty
+    }
 
     var body: some View {
         Group {
@@ -37,11 +39,15 @@ struct MainWindow: View {
                 LockedView()
             } else {
                 HStack(spacing: 0) {
-                    ProjectSidebar(sheet: $sheet, projectToDelete: $projectToDelete)
-                        .frame(width: 220)
+                    ProjectSidebar(sheet: $sheet, query: $query) {
+                        if let first = hits.first { open(first) }
+                    }
+                    .frame(width: 220)
                     Divider()
-                    if vault.selectedProject != nil {
-                        SecretsPane(sheet: $sheet)
+                    if isSearching {
+                        SearchResultsView(query: query, hits: hits, onOpen: open, onClear: { query = "" })
+                    } else if vault.selectedProject != nil {
+                        SecretsPane(sheet: $sheet, pendingSecret: $pendingSecret)
                     } else {
                         ContentUnavailableView {
                             Label("Aucun projet", systemImage: "folder.badge.plus")
@@ -66,32 +72,19 @@ struct MainWindow: View {
             consumePendingAddSecret()
         }
         .onChange(of: vault.pendingAddSecret) { _, _ in consumePendingAddSecret() }
+        .onChange(of: query) { _, newValue in
+            hits = newValue.trimmingCharacters(in: .whitespaces).isEmpty ? [] : vault.searchAllProjects(newValue)
+        }
         .onChange(of: vault.isLocked) { _, locked in
             if locked {
                 sheet = nil
-                projectToDelete = nil
+                query = ""
             }
         }
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet)
                 .environment(vault)
                 .tint(.brand)
-        }
-        .confirmationDialog(
-            "Supprimer le projet « \(projectToDelete?.name ?? "") » ?",
-            isPresented: Binding(
-                get: { projectToDelete != nil },
-                set: { if !$0 { projectToDelete = nil } }
-            ),
-            titleVisibility: .visible,
-            presenting: projectToDelete
-        ) { project in
-            Button("Supprimer le projet et ses secrets", role: .destructive) {
-                vault.deleteProject(project, includingContents: true)
-            }
-            Button("Annuler", role: .cancel) {}
-        } message: { _ in
-            Text("Cette action est irréversible. Une sauvegarde automatique est créée si elle est activée.")
         }
         .alert(
             "Une erreur est survenue",
@@ -110,13 +103,17 @@ struct MainWindow: View {
     private func sheetContent(_ sheet: MainSheet) -> some View {
         switch sheet {
         case .newSecret(let importMode): NewSecretSheet(importMode: importMode)
-        case .newProject: ProjectSheet(project: nil)
-        case .editProject(let project): ProjectSheet(project: project)
-        case .editSecret(let secret): EditSecretSheet(secret: secret)
+        case .newProject: ProjectSheet()
         case .export: ExportView()
         case .restore: RestoreView()
-        case .activity: ActivitySheet()
         }
+    }
+
+    /// Ouvre un résultat de recherche : son projet, son environnement, puis le secret lui-même.
+    private func open(_ hit: SecretSearchHit) {
+        vault.open(hit)
+        pendingSecret = hit.secretId
+        query = ""
     }
 
     /// Le popover demande l'ajout d'un secret : la fenêtre s'en charge, car un popover
@@ -161,24 +158,33 @@ struct ProjectSidebar: View {
 
     @Environment(VaultViewModel.self) private var vault
     @Binding var sheet: MainSheet?
-    @Binding var projectToDelete: Project?
+    /// Recherche dans tous les projets.
+    @Binding var query: String
+    let onSubmitSearch: () -> Void
+
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
+            searchField
+                .padding(.horizontal, 10)
+                .padding(.top, 40)
+                .padding(.bottom, 10)
             ScrollView {
                 VStack(spacing: 2) {
                     ForEach(vault.projects) { project in
                         ProjectRow(
                             project: project,
                             isSelected: vault.selectedProject?.id == project.id,
-                            onSelect: { vault.selectProject(project) },
-                            onEdit: { sheet = .editProject(project) },
-                            onDelete: { projectToDelete = project }
+                            onSelect: {
+                                query = ""
+                                vault.selectProject(project)
+                            },
+                            onRename: { vault.renameProject(project, newName: $0) }
                         )
                     }
                 }
                 .padding(.horizontal, 10)
-                .padding(.top, 44)
             }
             Divider()
             Button {
@@ -195,45 +201,117 @@ struct ProjectSidebar: View {
             .frame(height: Self.footerHeight)
         }
         .background(Color.sidebarWash.ignoresSafeArea())
+        .background {
+            Button("") { searchFocused = true }
+                .keyboardShortcut("f", modifiers: .command)
+                .frame(width: 0, height: 0)
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField("Rechercher partout", text: $query)
+                .textFieldStyle(.plain)
+                .focused($searchFocused)
+                .onSubmit(onSubmitSearch)
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help("Effacer la recherche")
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color.cardWash, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(searchFocused ? Color.brand : Color.primary.opacity(0.12),
+                                                          lineWidth: searchFocused ? 1.5 : 1))
+        .help("Cherche un nom de clé ou une note dans tous les projets (⌘F)")
     }
 }
 
+/// Une ligne de projet. Un clic la sélectionne, un double clic permet de la renommer sur place.
 private struct ProjectRow: View {
     let project: Project
     let isSelected: Bool
     let onSelect: () -> Void
-    let onEdit: () -> Void
-    let onDelete: () -> Void
+    let onRename: (String) -> Void
 
     @State private var hovering = false
+    @State private var isEditing = false
+    @State private var draft = ""
+    @FocusState private var fieldFocused: Bool
 
     var body: some View {
-        Button(action: onSelect) {
-            HStack(spacing: 9) {
-                Image(systemName: project.icon ?? "folder")
-                    .foregroundStyle(Color.brand)
-                    .frame(width: 20)
+        Group {
+            if isEditing {
+                rowContent
+            } else {
+                Button(action: onSelect) { rowContent }
+                    .buttonStyle(.plain)
+                    .simultaneousGesture(TapGesture(count: 2).onEnded { startEditing() })
+            }
+        }
+        .onHover { hovering = $0 }
+        .help("Double-cliquez pour renommer")
+    }
+
+    private var rowContent: some View {
+        HStack(spacing: 9) {
+            Image(systemName: project.icon ?? "folder")
+                .foregroundStyle(Color.brand)
+                .frame(width: 20)
+            if isEditing {
+                TextField("Nom du projet", text: $draft)
+                    .textFieldStyle(.plain)
+                    .focused($fieldFocused)
+                    .onSubmit(commit)
+                    .onExitCommand(perform: cancel)
+                    .onChange(of: fieldFocused) { _, focused in
+                        if !focused { commit() }
+                    }
+            } else {
                 Text(project.name)
                     .fontWeight(isSelected ? .semibold : .regular)
                     .foregroundStyle(Color.primary)
                     .lineLimit(1)
-                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(background, in: RoundedRectangle(cornerRadius: 8))
-            .contentShape(Rectangle())
+            Spacer(minLength: 0)
         }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .contextMenu {
-            Button("Modifier le projet…", action: onEdit)
-            Divider()
-            Button("Supprimer le projet…", role: .destructive, action: onDelete)
-        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(background, in: RoundedRectangle(cornerRadius: 8))
+        .contentShape(Rectangle())
+    }
+
+    private func startEditing() {
+        onSelect()
+        draft = project.name
+        isEditing = true
+        DispatchQueue.main.async { fieldFocused = true }
+    }
+
+    private func commit() {
+        guard isEditing else { return }
+        isEditing = false
+        let name = draft.trimmingCharacters(in: .whitespaces)
+        if !name.isEmpty && name != project.name { onRename(name) }
+    }
+
+    private func cancel() {
+        isEditing = false
     }
 
     private var background: Color {
+        if isEditing { return Color.cardWash }
         if isSelected { return Color.brand.opacity(0.18) }
         return hovering ? Color.primary.opacity(0.05) : Color.clear
     }
@@ -243,29 +321,23 @@ private struct ProjectRow: View {
 
 struct SecretsPane: View {
     @Environment(VaultViewModel.self) private var vault
-    @Environment(\.openSettings) private var openSettings
     @Binding var sheet: MainSheet?
+    /// Secret à sélectionner à l'arrivée (résultat de recherche ouvert depuis la barre latérale).
+    @Binding var pendingSecret: SecretSummary.ID?
 
-    @State private var query = ""
-    @State private var selection: Secret.ID?
-    @State private var revealed: Set<Secret.ID> = []
-    @State private var secretToDelete: Secret?
+    @State private var selection: SecretSummary.ID?
+    /// Valeurs affichées, déchiffrées à la demande. Vidées dès qu'une feuille s'ouvre ou que la sélection change.
+    @State private var revealed: [SecretSummary.ID: String] = [:]
+    @State private var secretToDelete: SecretSummary?
+    @State private var confirmDeleteProject = false
+    @State private var pickingIcon = false
     @State private var toast: String?
     @FocusState private var listFocused: Bool
-    @FocusState private var searchFocused: Bool
 
     private static let nameColumnWidth: CGFloat = 230
     private static let detailWidth: CGFloat = 300
 
-    private var filtered: [Secret] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return vault.secrets }
-        return vault.secrets.filter {
-            $0.name.lowercased().contains(q) || ($0.description?.lowercased().contains(q) ?? false)
-        }
-    }
-
-    private var selectedSecret: Secret? {
+    private var selectedSecret: SecretSummary? {
         vault.secrets.first { $0.id == selection }
     }
 
@@ -283,16 +355,8 @@ struct SecretsPane: View {
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 Divider()
-                Group {
-                    if vault.secrets.isEmpty {
-                        Color.clear
-                    } else {
-                        Text("Entrée : copier · Espace : afficher · Suppr : supprimer")
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-                .frame(height: ProjectSidebar.footerHeight)
+                footer
+                    .frame(height: ProjectSidebar.footerHeight)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             Divider()
@@ -303,19 +367,18 @@ struct SecretsPane: View {
         }
         .background(Color.canvasWash.ignoresSafeArea())
         .onAppear {
-            // Évite que le champ de recherche prenne le focus tout seul au lancement.
+            // Évite qu'un champ de texte prenne le focus tout seul au lancement.
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(150))
-                searchFocused = false
                 NSApp.keyWindow?.makeFirstResponder(nil)
             }
         }
-        .background {
-            Button("") { searchFocused = true }
-                .keyboardShortcut("f", modifiers: .command)
-                .frame(width: 0, height: 0)
-                .opacity(0)
-                .accessibilityHidden(true)
+        .task(id: pendingSecret) {
+            guard let id = pendingSecret else { return }
+            // Le changement de projet remet la sélection à zéro : on la pose juste après.
+            try? await Task.sleep(for: .milliseconds(120))
+            selection = id
+            pendingSecret = nil
         }
         .overlay(alignment: .bottom) {
             ZStack {
@@ -325,10 +388,21 @@ struct SecretsPane: View {
         }
         .onChange(of: vault.selectedProject?.id) { _, _ in
             selection = nil
-            revealed = []
-            query = ""
+            revealed = [:]
         }
-        .onChange(of: vault.selectedEnvironment?.id) { _, _ in selection = nil }
+        .onChange(of: vault.selectedEnvironment?.id) { _, _ in
+            selection = nil
+            revealed = [:]
+        }
+        .onChange(of: sheet?.id) { _, _ in revealed = [:] }
+        .sheet(isPresented: $pickingIcon) {
+            SymbolPicker(symbol: Binding<String?>(
+                get: { vault.selectedProject?.icon ?? "folder" },
+                set: { icon in
+                    if let project = vault.selectedProject, let icon { vault.setProjectIcon(project, icon: icon) }
+                }
+            ))
+        }
         .confirmationDialog(
             "Supprimer « \(secretToDelete?.name ?? "") » ?",
             isPresented: Binding(
@@ -346,6 +420,20 @@ struct SecretsPane: View {
         } message: { _ in
             Text("Cette action est irréversible. Une sauvegarde automatique est créée si elle est activée.")
         }
+        .confirmationDialog(
+            "Supprimer le projet « \(vault.selectedProject?.name ?? "") » ?",
+            isPresented: $confirmDeleteProject,
+            titleVisibility: .visible
+        ) {
+            Button("Supprimer le projet et ses secrets", role: .destructive) {
+                if let project = vault.selectedProject {
+                    vault.deleteProject(project, includingContents: true)
+                }
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Tous les secrets du projet (Dev et Prod) seront supprimés. Cette action est irréversible. Une sauvegarde automatique est créée si elle est activée.")
+        }
     }
 
     // MARK: En-tête
@@ -358,6 +446,9 @@ struct SecretsPane: View {
                     .foregroundStyle(.white)
                     .frame(width: 38, height: 38)
                     .background(Color.brandGradient, in: RoundedRectangle(cornerRadius: 10))
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) { pickingIcon = true }
+                    .help("Double-cliquez pour changer l'icône")
                 VStack(alignment: .leading, spacing: 1) {
                     Text(vault.selectedProject?.name ?? "KeyVault")
                         .font(.title2.weight(.semibold))
@@ -370,6 +461,15 @@ struct SecretsPane: View {
                 EnvironmentSwitch(selection: environmentBinding)
                     .frame(width: 132)
                     .help("Environnement affiché")
+                Button {
+                    sheet = .newSecret(importMode: false)
+                } label: {
+                    Image(systemName: "plus")
+                        .frame(width: 14, height: 14)
+                }
+                .buttonStyle(BrandButtonStyle())
+                .keyboardShortcut("n", modifiers: .command)
+                .help("Nouveau secret (⌘N)")
                 moreMenu
                 Button {
                     vault.lock()
@@ -382,46 +482,10 @@ struct SecretsPane: View {
                 .keyboardShortcut("l", modifiers: .command)
                 .help("Verrouiller (⌘L)")
             }
-            HStack(spacing: 10) {
-                searchField
-                Button {
-                    sheet = .newSecret(importMode: false)
-                } label: {
-                    Label("Nouveau secret", systemImage: "plus")
-                }
-                .buttonStyle(BrandButtonStyle())
-                .keyboardShortcut("n", modifiers: .command)
-                .help("Nouveau secret (⌘N)")
-            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 26)
         .padding(.bottom, 14)
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
-            TextField("Rechercher un secret", text: $query)
-                .textFieldStyle(.plain)
-                .focused($searchFocused)
-            if !query.isEmpty {
-                Button {
-                    query = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("Effacer la recherche")
-            }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(Color.cardWash, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(searchFocused ? Color.brand : Color.primary.opacity(0.12),
-                                                          lineWidth: searchFocused ? 1.5 : 1))
     }
 
     private var environmentBinding: Binding<String> {
@@ -435,7 +499,7 @@ struct SecretsPane: View {
         )
     }
 
-    // MARK: Liste
+    // MARK: Contenu
 
     @ViewBuilder
     private var content: some View {
@@ -451,12 +515,23 @@ struct SecretsPane: View {
             } actions: {
                 Button("Importer un .env…") { sheet = .newSecret(importMode: true) }
             }
-        } else if filtered.isEmpty {
-            ContentUnavailableView.search(text: query)
         } else {
             listView
         }
     }
+
+    @ViewBuilder
+    private var footer: some View {
+        if vault.secrets.isEmpty {
+            Color.clear
+        } else {
+            Text("Entrée : copier · Espace : afficher · Suppr : supprimer")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+        }
+    }
+
+    // MARK: Liste
 
     private var listView: some View {
         VStack(spacing: 0) {
@@ -472,19 +547,18 @@ struct SecretsPane: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 1) {
-                        ForEach(filtered) { secret in
+                        ForEach(vault.secrets) { secret in
                             SecretRow(
                                 secret: secret,
                                 nameWidth: Self.nameColumnWidth,
                                 isSelected: selection == secret.id,
-                                isRevealed: revealed.contains(secret.id),
+                                revealedValue: revealed[secret.id],
                                 onSelect: {
                                     selection = secret.id
                                     listFocused = true
                                 },
                                 onToggleReveal: { toggleReveal(secret) },
                                 onCopy: { copy(secret, $0) },
-                                onEdit: { sheet = .editSecret(secret) },
                                 onDelete: { secretToDelete = secret }
                             )
                             .id(secret.id)
@@ -531,13 +605,23 @@ struct SecretsPane: View {
         if let secret = selectedSecret {
             SecretInspector(
                 secret: secret,
-                isRevealed: revealed.contains(secret.id),
+                revealedValue: revealed[secret.id],
                 onToggleReveal: { toggleReveal(secret) },
                 onCopy: { copy(secret, $0) },
-                onEdit: { sheet = .editSecret(secret) },
+                onSaveValue: { value in
+                    if vault.setValue(of: secret, to: value) {
+                        revealed[secret.id] = value
+                        flash("Valeur enregistrée")
+                    }
+                },
+                onSaveNote: { note in
+                    vault.setNote(of: secret, to: note)
+                    flash("Note enregistrée")
+                },
                 onDelete: { secretToDelete = secret },
                 onMoved: { selection = nil }
             )
+            .id(secret.id)
         } else if !vault.secrets.isEmpty {
             VStack(spacing: 8) {
                 Image(systemName: "key")
@@ -552,7 +636,7 @@ struct SecretsPane: View {
         }
     }
 
-    // MARK: Barre d'outils
+    // MARK: Menu
 
     private var moreMenu: some View {
         Menu {
@@ -565,12 +649,8 @@ struct SecretsPane: View {
                 vault.copyEnvFile()
                 flash("Copié · effacé du presse-papiers dans \(Int(vault.clipboardClearSeconds)) s")
             }
-            Button("Historique d'activité…") { sheet = .activity }
             Divider()
-            Button("Réglages…") {
-                NSApp.activate(ignoringOtherApps: true)
-                openSettings()
-            }
+            Button("Supprimer le projet…", role: .destructive) { confirmDeleteProject = true }
         } label: {
             Image(systemName: "ellipsis.circle")
                 .frame(width: 24, height: 24)
@@ -579,21 +659,21 @@ struct SecretsPane: View {
         .menuIndicator(.hidden)
         .foregroundStyle(.secondary)
         .fixedSize()
-        .help("Importer, exporter, historique, réglages")
+        .help("Importer, exporter, supprimer le projet")
     }
 
     // MARK: Actions
 
-    private func toggleReveal(_ secret: Secret) {
-        if revealed.contains(secret.id) {
-            revealed.remove(secret.id)
-        } else {
-            revealed.insert(secret.id)
+    private func toggleReveal(_ secret: SecretSummary) {
+        if revealed[secret.id] != nil {
+            revealed[secret.id] = nil
+        } else if let value = vault.value(of: secret) {
+            revealed[secret.id] = value
         }
     }
 
     private func moveSelection(_ delta: Int) {
-        let list = filtered
+        let list = vault.secrets
         guard !list.isEmpty else { return }
         guard let current = list.firstIndex(where: { $0.id == selection }) else {
             selection = (delta > 0 ? list.first : list.last)?.id
@@ -602,7 +682,7 @@ struct SecretsPane: View {
         selection = list[min(max(current + delta, 0), list.count - 1)].id
     }
 
-    private func copy(_ secret: Secret, _ format: VaultViewModel.CopyFormat) {
+    private func copy(_ secret: SecretSummary, _ format: VaultViewModel.CopyFormat) {
         vault.copyToClipboard(secret, format: format)
         flash("Copié · effacé du presse-papiers dans \(Int(vault.clipboardClearSeconds)) s")
     }
@@ -619,17 +699,18 @@ struct SecretsPane: View {
 // MARK: - Ligne de secret
 
 private struct SecretRow: View {
-    let secret: Secret
+    let secret: SecretSummary
     let nameWidth: CGFloat
     let isSelected: Bool
-    let isRevealed: Bool
+    let revealedValue: String?
     let onSelect: () -> Void
     let onToggleReveal: () -> Void
     let onCopy: (VaultViewModel.CopyFormat) -> Void
-    let onEdit: () -> Void
     let onDelete: () -> Void
 
     @State private var hovering = false
+
+    private var isRevealed: Bool { revealedValue != nil }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -637,7 +718,7 @@ private struct SecretRow: View {
                 .font(.secretNameCompact)
                 .lineLimit(1)
                 .frame(width: nameWidth, alignment: .leading)
-            Text(isRevealed ? secret.value : Mask.text)
+            Text(revealedValue ?? Mask.text)
                 .font(.secretValueCompact)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -671,7 +752,6 @@ private struct SecretRow: View {
             Button("Copier la valeur") { onCopy(.value) }
             Button("Copier NOM=valeur") { onCopy(.dotenvLine) }
             Button(isRevealed ? "Masquer la valeur" : "Afficher la valeur", action: onToggleReveal)
-            Button("Modifier…", action: onEdit)
             Divider()
             Button("Supprimer…", role: .destructive, action: onDelete)
         }
@@ -687,15 +767,26 @@ private struct SecretRow: View {
 
 // MARK: - Détail d'un secret
 
+/// La fiche d'un secret. La valeur (une fois affichée) et la note se modifient directement
+/// dans leur champ : Entrée ou un clic ailleurs enregistre.
 struct SecretInspector: View {
     @Environment(VaultViewModel.self) private var vault
-    let secret: Secret
-    let isRevealed: Bool
+    let secret: SecretSummary
+    let revealedValue: String?
     let onToggleReveal: () -> Void
     let onCopy: (VaultViewModel.CopyFormat) -> Void
-    let onEdit: () -> Void
+    let onSaveValue: (String) -> Void
+    let onSaveNote: (String) -> Void
     let onDelete: () -> Void
     let onMoved: () -> Void
+
+    private enum Field { case value, note }
+
+    @FocusState private var focus: Field?
+    @State private var valueDraft = ""
+    @State private var noteDraft = ""
+
+    private var isRevealed: Bool { revealedValue != nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -706,16 +797,28 @@ struct SecretInspector: View {
 
             field("Valeur") {
                 HStack(alignment: .top, spacing: 6) {
-                    Text(isRevealed ? secret.value : Mask.text)
-                        .font(.secretValue)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button(action: onToggleReveal) {
+                    if isRevealed {
+                        TextField("Valeur", text: $valueDraft)
+                            .textFieldStyle(.plain)
+                            .font(.secretValue)
+                            .focused($focus, equals: .value)
+                            .onSubmit(commitValue)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Text(Mask.text)
+                            .font(.secretValue)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    Button {
+                        commitValue()
+                        onToggleReveal()
+                    } label: {
                         Image(systemName: isRevealed ? "eye.slash" : "eye")
                     }
                     .buttonStyle(.borderless)
                     .foregroundStyle(Color.brand)
-                    .help(isRevealed ? "Masquer la valeur" : "Afficher la valeur")
+                    .help(isRevealed ? "Masquer la valeur" : "Afficher la valeur pour la modifier")
                 }
                 .padding(8)
                 .background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
@@ -733,29 +836,36 @@ struct SecretInspector: View {
             }
 
             field("Note") {
-                Text(secret.description?.isEmpty == false ? secret.description! : "Aucune note")
-                    .foregroundStyle(secret.description?.isEmpty == false ? .primary : .secondary)
+                TextField("Ajouter une note…", text: $noteDraft, axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .lineLimit(1...5)
+                    .focused($focus, equals: .note)
+                    .onSubmit(commitNote)
+                    .padding(8)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
             }
 
             Spacer(minLength: 8)
 
             VStack(spacing: 8) {
-                Button { onCopy(.value) } label: {
-                    Label("Copier la valeur", systemImage: "doc.on.doc")
+                Button {
+                    commitAll()
+                    onCopy(.value)
+                } label: {
+                    Text("Copier la valeur")
                 }
                 .buttonStyle(BrandButtonStyle(fullWidth: true))
-                Button { onCopy(.dotenvLine) } label: {
-                    Label("Copier NOM=valeur", systemImage: "text.alignleft")
-                }
-                .buttonStyle(SoftButtonStyle())
-                Button(action: onEdit) {
-                    Label("Modifier…", systemImage: "pencil")
+                Button {
+                    commitAll()
+                    onCopy(.dotenvLine)
+                } label: {
+                    Text("Copier NOM=valeur")
                 }
                 .buttonStyle(SoftButtonStyle())
                 Divider().padding(.vertical, 2)
                 Button(role: .destructive, action: onDelete) {
-                    Label("Supprimer le secret", systemImage: "trash")
+                    Text("Supprimer le secret")
                 }
                 .buttonStyle(SoftButtonStyle(role: .destructive))
             }
@@ -764,6 +874,31 @@ struct SecretInspector: View {
         .padding(.top, 28)
         .padding(.bottom, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .onAppear {
+            valueDraft = revealedValue ?? ""
+            noteDraft = secret.description ?? ""
+        }
+        .onChange(of: revealedValue) { _, newValue in valueDraft = newValue ?? "" }
+        .onChange(of: focus) { old, new in
+            if old == .value && new != .value { commitValue() }
+            if old == .note && new != .note { commitNote() }
+        }
+    }
+
+    private func commitValue() {
+        guard let current = revealedValue, valueDraft != current, !valueDraft.isEmpty else { return }
+        onSaveValue(valueDraft)
+    }
+
+    private func commitNote() {
+        let trimmed = noteDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed != (secret.description ?? "") else { return }
+        onSaveNote(trimmed)
+    }
+
+    private func commitAll() {
+        commitValue()
+        commitNote()
     }
 
     private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

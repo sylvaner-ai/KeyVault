@@ -163,7 +163,7 @@ final class AutomaticBackupVaultTests: XCTestCase {
         _ = try vault.add(name: "B", value: "2", projectId: project.id, environmentName: "Prod")
 
         try vault.importEnv(pairs: [("A", "x"), ("B", "y")], projectId: project.id,
-                            environmentName: "Prod", overwrite: true)
+                            environmentName: "Prod", overwriteNames: ["A", "B"])
 
         let snapshots = vault.listSnapshots()
         XCTAssertEqual(snapshots.count, 1)
@@ -175,7 +175,7 @@ final class AutomaticBackupVaultTests: XCTestCase {
         let project = try vault.addProject(name: "app")
         _ = try vault.add(name: "A", value: "1", projectId: project.id, environmentName: "Prod")
         try vault.importEnv(pairs: [("A", "x")], projectId: project.id, environmentName: "Prod",
-                            overwrite: false)
+                            overwriteNames: [])
         XCTAssertTrue(vault.listSnapshots().isEmpty)
     }
 

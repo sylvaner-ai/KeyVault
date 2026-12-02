@@ -16,10 +16,8 @@ public enum VaultError: Error, LocalizedError {
     case projectContainsSecrets(String)
     case environmentNotFound(String)
     case environmentAlreadyExists(String)
-    case environmentContainsSecrets(String)
     case noActiveProject
     case databaseError(String)
-    case invalidExportPassphrase
     case keyDerivationFailed(String)
     case snapshotFailed(String)
 
@@ -56,14 +54,10 @@ public enum VaultError: Error, LocalizedError {
             return "Environnement « \(name) » introuvable."
         case .environmentAlreadyExists(let name):
             return "L'environnement « \(name) » existe déjà dans ce projet."
-        case .environmentContainsSecrets(let name):
-            return "L'environnement « \(name) » contient des secrets et ne peut pas être supprimé."
         case .noActiveProject:
             return "Aucun projet actif. Sélectionnez un projet."
         case .databaseError(let message):
             return "Erreur de base de données : \(message)"
-        case .invalidExportPassphrase:
-            return "Mot de passe d'export invalide."
         case .keyDerivationFailed(let message):
             return "Dérivation de la clé d'export impossible : \(message)"
         case .snapshotFailed(let message):

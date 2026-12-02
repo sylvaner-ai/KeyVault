@@ -46,8 +46,10 @@ swift test
    est rangé en **Dev**, tout le reste en **Prod**. Vous pouvez changer d'environnement ensuite.
 4. Copiez une valeur : le presse-papiers est effacé après un délai réglable.
 
-Raccourcis : **⌘F** rechercher, **⌘N** nouveau secret, **⇧⌘N** nouveau projet, **⏎** copier le secret sélectionné,
+Raccourcis : **⌘F** rechercher dans **tous les projets** (un clic sur un résultat ouvre le secret dans son projet), **⌘N** nouveau secret, **⇧⌘N** nouveau projet, **⏎** copier le secret sélectionné,
 **Espace** afficher la valeur, **⇧⌘E** exporter, **⌘L** verrouiller, **⌘,** réglages.
+Double-clic sur un projet pour le renommer, double-clic sur son icône pour la changer. La suppression d'un projet est dans le menu **⋯**.
+Pour modifier un secret : afficher sa valeur (œil), puis la modifier dans son champ. Entrée ou un clic ailleurs enregistre. La note se modifie de la même façon.
 Dans la barre des menus : **⏎** copie, **⌥⏎** copie `NOM=valeur`, **⌘⏎** affiche la valeur.
 
 ## Exporter
@@ -100,7 +102,7 @@ Pour **changer de Mac**, utilisez l'archive à mot de passe (Réglages → Sauve
 
 ## Limites
 
-- **Métadonnées en clair** : noms de secrets, descriptions, noms de projets et journal d'activité
+- **Métadonnées en clair** : noms de secrets, descriptions, noms de projets
   ne sont pas chiffrés dans `vault.db` (ils s'appuient sur FileVault et les permissions de votre session).
 - **Instantanés** : liés à la clé de ce Mac. Restaurer remet les anciennes valeurs et les secrets supprimés ;
   les secrets créés depuis sont conservés.
@@ -111,5 +113,5 @@ Pour **changer de Mac**, utilisez l'archive à mot de passe (Réglages → Sauve
 
 ## Licence
 
-MIT, voir [`LICENSE`](LICENSE). Copyright © 2023 Ruben González Alonso. Dépendances : GRDB (MIT),
+MIT, voir [`LICENSE`](LICENSE). Copyright © 2023 Ruben González Alonso. Dépendances :
 phc-winner-argon2 (CC0 / Apache-2.0), SymbolPicker (MIT).

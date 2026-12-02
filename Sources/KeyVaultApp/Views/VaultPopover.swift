@@ -8,13 +8,14 @@ struct VaultPopover: View {
     @Environment(\.openWindow) private var openWindow
     @State private var query = ""
     @State private var selectedIndex = 0
-    @State private var revealedID: Secret.ID?
+    @State private var revealedID: SecretSummary.ID?
+    @State private var revealedValue: String?
     @State private var envCopied = false
     @FocusState private var searchFocused: Bool
 
     // MARK: Données
 
-    private var filtered: [Secret] {
+    private var filtered: [SecretSummary] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         guard !q.isEmpty else { return vault.secrets }
         return vault.secrets.filter {
@@ -22,7 +23,7 @@ struct VaultPopover: View {
         }
     }
 
-    private var sections: [(title: String, secrets: [Secret])] {
+    private var sections: [(title: String, secrets: [SecretSummary])] {
         guard query.trimmingCharacters(in: .whitespaces).isEmpty else {
             return [("Résultats", filtered)]
         }
@@ -37,9 +38,9 @@ struct VaultPopover: View {
         return result
     }
 
-    private var visibleSecrets: [Secret] { sections.flatMap(\.secrets) }
+    private var visibleSecrets: [SecretSummary] { sections.flatMap(\.secrets) }
 
-    private var selectedSecret: Secret? {
+    private var selectedSecret: SecretSummary? {
         let list = visibleSecrets
         guard !list.isEmpty else { return nil }
         return list[min(max(selectedIndex, 0), list.count - 1)]
@@ -65,6 +66,7 @@ struct VaultPopover: View {
         .preferredColorScheme(vault.colorScheme)
         .onAppear {
             revealedID = nil
+            revealedValue = nil
             selectedIndex = 0
             vault.unlock()
             if !vault.isLocked { Task { @MainActor in searchFocused = true } }
@@ -72,7 +74,10 @@ struct VaultPopover: View {
         .onChange(of: vault.isLocked) { _, locked in
             if !locked { Task { @MainActor in searchFocused = true } }
         }
-        .onDisappear { revealedID = nil }
+        .onDisappear {
+            revealedID = nil
+            revealedValue = nil
+        }
     }
 
     // Les erreurs s'affichent dans le popover : une alerte le fermerait aussitôt.
@@ -258,10 +263,12 @@ struct VaultPopover: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
+            let current = selectedSecret?.id
+            let sectionList = sections
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2, pinnedViews: []) {
-                        ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
+                        ForEach(Array(sectionList.enumerated()), id: \.offset) { _, section in
                             Text(section.title.uppercased())
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(.secondary)
@@ -269,7 +276,7 @@ struct VaultPopover: View {
                                 .padding(.top, 8)
                                 .padding(.bottom, 2)
                             ForEach(section.secrets) { secret in
-                                row(secret)
+                                row(secret, isSelected: secret.id == current)
                                     .id(secret.id)
                             }
                         }
@@ -284,8 +291,7 @@ struct VaultPopover: View {
         }
     }
 
-    private func row(_ secret: Secret) -> some View {
-        let isSelected = selectedSecret?.id == secret.id
+    private func row(_ secret: SecretSummary, isSelected: Bool) -> some View {
         let isRevealed = revealedID == secret.id
         return HStack(spacing: 10) {
             Image(systemName: "key.fill")
@@ -298,7 +304,7 @@ struct VaultPopover: View {
                     .font(.secretNameCompact)
                     .lineLimit(1)
                 if isRevealed {
-                    Text(secret.value)
+                    Text(revealedValue ?? "")
                         .font(.secretValueCompact)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -395,11 +401,17 @@ struct VaultPopover: View {
         selectedIndex = min(max(selectedIndex + delta, 0), count - 1)
     }
 
-    private func toggleReveal(_ secret: Secret) {
-        revealedID = revealedID == secret.id ? nil : secret.id
+    private func toggleReveal(_ secret: SecretSummary) {
+        if revealedID == secret.id {
+            revealedID = nil
+            revealedValue = nil
+        } else if let value = vault.value(of: secret) {
+            revealedID = secret.id
+            revealedValue = value
+        }
     }
 
-    private func copyFromClick(_ secret: Secret) {
+    private func copyFromClick(_ secret: SecretSummary) {
         let flags = NSApp.currentEvent?.modifierFlags ?? []
         let format: VaultViewModel.CopyFormat
         if flags.contains(.option) {

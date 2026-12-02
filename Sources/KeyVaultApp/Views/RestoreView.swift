@@ -24,6 +24,7 @@ struct RestoreView: View {
     @State private var chosenKeys: Set<String> = []
     @State private var confirmOverwrite = false
     @State private var failure: String?
+    @State private var isWorking = false
     @State private var summary: ArchiveImportSummary?
 
     private var overwriteKeys: Set<String> {
@@ -89,10 +90,10 @@ struct RestoreView: View {
                 Spacer()
                 Button("Annuler", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Aperçu") { preview() }
+                Button(isWorking ? "Calcul…" : "Aperçu") { preview() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(BrandButtonStyle())
-                    .disabled(fileURL == nil || passphrase.isEmpty)
+                    .disabled(fileURL == nil || passphrase.isEmpty || isWorking)
             }
         }
     }
@@ -224,22 +225,30 @@ struct RestoreView: View {
 
     private func preview() {
         failure = nil
-        guard let fileURL else { return }
-        do {
-            let data = try Data(contentsOf: fileURL)
-            guard VaultArchive.isArchive(data) else {
-                failure = "Ce fichier n'est pas une archive de coffre complète."
-                return
+        guard let fileURL, !isWorking else { return }
+        let secret = passphrase
+        isWorking = true
+        Task {
+            defer { isWorking = false }
+            do {
+                let data = try Data(contentsOf: fileURL)
+                guard VaultArchive.isArchive(data) else {
+                    failure = "Ce fichier n'est pas une archive de coffre complète."
+                    return
+                }
+                // Argon2 est lent : le calcul se fait hors du fil principal.
+                let opened = try await Task.detached(priority: .userInitiated) {
+                    try VaultArchive.open(data, passphrase: secret)
+                }.value
+                guard let computed = vault.planArchiveImport(opened) else { return }
+                payload = opened
+                plan = computed
+                passphrase = ""
+            } catch let error as ArchiveError {
+                failure = error.localizedDescription
+            } catch {
+                failure = "Impossible de lire ce fichier."
             }
-            let opened = try VaultArchive.open(data, passphrase: passphrase)
-            guard let computed = vault.planArchiveImport(opened) else { return }
-            payload = opened
-            plan = computed
-            passphrase = ""
-        } catch let error as ArchiveError {
-            failure = error.localizedDescription
-        } catch {
-            failure = "Impossible de lire ce fichier."
         }
     }
 

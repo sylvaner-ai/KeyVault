@@ -2,15 +2,6 @@
   "originHash": "4ed5699f0a50e6e30cdaa531103094298d74d12cbcaa35f7e74b24b797207bbf",
   "pins": [
     {
-      "identity": "grdb.swift",
-      "kind": "remoteSourceControl",
-      "location": "https://github.com/groue/GRDB.swift",
-      "state": {
-        "revision": "2cf6c756e1e5ef6901ebae16576a7e4e4b834622",
-        "version": "6.29.3"
-      }
-    },
-    {
       "identity": "phc-winner-argon2",
       "kind": "remoteSourceControl",
       "location": "https://github.com/P-H-C/phc-winner-argon2.git",

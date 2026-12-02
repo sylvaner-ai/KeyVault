@@ -4,7 +4,6 @@ import KeyVaultCore
 
 // MARK: - Identifiable
 
-extension Secret: Identifiable {}
 extension Project: Identifiable {}
 extension VaultEnvironment: Identifiable {}
 
