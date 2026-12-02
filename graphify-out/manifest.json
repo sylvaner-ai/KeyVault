@@ -1,351 +1,339 @@
 {
   ".github/workflows/ci.yml": {
-    "mtime": 1796202500.431093,
-    "seen": 1796202505.8921328,
+    "mtime": 1796230308.848376,
+    "seen": 1796230313.1425767,
     "ast_hash": "f46f67ebaabf6a00aaaea835cae359de",
     "semantic_hash": "f46f67ebaabf6a00aaaea835cae359de"
   },
   "Package.swift": {
-    "mtime": 1796202500.4311595,
-    "seen": 1796202505.8922288,
-    "ast_hash": "c23e1ac2e4ce4b9117eb7bc6a04c7469",
-    "semantic_hash": "c23e1ac2e4ce4b9117eb7bc6a04c7469"
+    "mtime": 1796230308.8484232,
+    "seen": 1796230313.1426632,
+    "ast_hash": "b62e4cde6dcaab8a6c4be1237bffef40",
+    "semantic_hash": "b62e4cde6dcaab8a6c4be1237bffef40"
   },
   "scripts/build-app.sh": {
-    "mtime": 1796202500.4876142,
-    "seen": 1796202505.8939574,
+    "mtime": 1796230308.8645768,
+    "seen": 1796230313.1442113,
     "ast_hash": "5a67c2b4a877300c5e7e9ee7917ec860",
     "semantic_hash": "5a67c2b4a877300c5e7e9ee7917ec860"
   },
   ".claude/settings.json": {
-    "mtime": 1796202500.4308012,
-    "seen": 1796202505.8921266,
+    "mtime": 1796230308.8481405,
+    "seen": 1796230313.1425707,
     "ast_hash": "3df1490c446b97d527a5d7570197fa87",
     "semantic_hash": "3df1490c446b97d527a5d7570197fa87",
     "ast_empty": true
   },
   ".github/workflows/graphify.yml": {
-    "mtime": 1796202500.4311595,
-    "seen": 1796202505.8921895,
+    "mtime": 1796230308.8484232,
+    "seen": 1796230313.1426275,
     "ast_hash": "724c71e96142f404fdbca20c82dfa839",
     "semantic_hash": "724c71e96142f404fdbca20c82dfa839"
   },
   "Sources/KeyVaultApp/AppPreferences.swift": {
-    "mtime": 1796202500.4316416,
-    "seen": 1796202505.8922572,
+    "mtime": 1796230308.8488736,
+    "seen": 1796230313.1426892,
     "ast_hash": "7651beb6c14ea0d6076689a134e4da22",
     "semantic_hash": "7651beb6c14ea0d6076689a134e4da22"
   },
   "Sources/KeyVaultApp/ClipboardController.swift": {
-    "mtime": 1796202500.4317093,
-    "seen": 1796202505.8923235,
+    "mtime": 1796230308.8489518,
+    "seen": 1796230313.1427197,
     "ast_hash": "0d3e7178597f04f4ad248c97ddf44c37",
     "semantic_hash": "0d3e7178597f04f4ad248c97ddf44c37"
   },
   "Sources/KeyVaultApp/GlobalHotkeyManager.swift": {
-    "mtime": 1796202500.4317093,
-    "seen": 1796202505.892358,
+    "mtime": 1796230308.8489518,
+    "seen": 1796230313.1427488,
     "ast_hash": "ebb0c98bddbaddb93d5421aeb3459325",
     "semantic_hash": "ebb0c98bddbaddb93d5421aeb3459325"
   },
   "Sources/KeyVaultApp/KeyVaultApp.swift": {
-    "mtime": 1796202500.4317093,
-    "seen": 1796202505.892389,
-    "ast_hash": "55b21187ecb08a072132337efc915273",
-    "semantic_hash": "55b21187ecb08a072132337efc915273"
+    "mtime": 1796230308.8489518,
+    "seen": 1796230313.1427772,
+    "ast_hash": "d7ff29f762fe11a7a760c56dbfe030f0",
+    "semantic_hash": "d7ff29f762fe11a7a760c56dbfe030f0"
   },
   "Sources/KeyVaultApp/LoginItemController.swift": {
-    "mtime": 1796202500.4317093,
-    "seen": 1796202505.89242,
+    "mtime": 1796230308.8489518,
+    "seen": 1796230313.1428058,
     "ast_hash": "b634800f95daba758c7b0e4db90a10a3",
     "semantic_hash": "b634800f95daba758c7b0e4db90a10a3"
   },
   "Sources/KeyVaultApp/SessionPolicy.swift": {
-    "mtime": 1796202500.4326143,
-    "seen": 1796202505.8924508,
+    "mtime": 1796230308.8495765,
+    "seen": 1796230313.1428332,
     "ast_hash": "235e77c984f1477fda7c5ceb463a0e5a",
     "semantic_hash": "235e77c984f1477fda7c5ceb463a0e5a"
   },
   "Sources/KeyVaultApp/VaultViewModel.swift": {
-    "mtime": 1796202500.4326143,
-    "seen": 1796202505.892481,
-    "ast_hash": "11abf8bd2c6bf5d13fc35b9af0b9bc5b",
-    "semantic_hash": "11abf8bd2c6bf5d13fc35b9af0b9bc5b"
+    "mtime": 1796230308.8495765,
+    "seen": 1796230313.142861,
+    "ast_hash": "3a2324f54dda275e1eb1e1b612e74f20",
+    "semantic_hash": "3a2324f54dda275e1eb1e1b612e74f20"
   },
   "Sources/KeyVaultApp/Views/ExportView.swift": {
-    "mtime": 1796202500.4326143,
-    "seen": 1796202505.892512,
-    "ast_hash": "5c5cca82f7d48caa5a076f4ce4cba651",
-    "semantic_hash": "5c5cca82f7d48caa5a076f4ce4cba651"
+    "mtime": 1796230308.8505766,
+    "seen": 1796230313.1428876,
+    "ast_hash": "9baf49d5eea96af767140a25727f57bc",
+    "semantic_hash": "9baf49d5eea96af767140a25727f57bc"
   },
   "Sources/KeyVaultApp/Views/MainWindow.swift": {
-    "mtime": 1796202500.4340248,
-    "seen": 1796202505.8925464,
-    "ast_hash": "833417f219ec2b2dea527055caa96aac",
-    "semantic_hash": "833417f219ec2b2dea527055caa96aac"
+    "mtime": 1796230308.8505766,
+    "seen": 1796230313.1429186,
+    "ast_hash": "a9c68697710658a8a84d5d0675954853",
+    "semantic_hash": "a9c68697710658a8a84d5d0675954853"
   },
   "Sources/KeyVaultApp/Views/MenuBarIcon.swift": {
-    "mtime": 1796202500.4340248,
-    "seen": 1796202505.8925793,
+    "mtime": 1796230308.8505766,
+    "seen": 1796230313.1429486,
     "ast_hash": "a4996085def2613065c8a5395af2eafc",
     "semantic_hash": "a4996085def2613065c8a5395af2eafc"
   },
   "Sources/KeyVaultApp/Views/RestoreView.swift": {
-    "mtime": 1796202500.4340248,
-    "seen": 1796202505.892611,
-    "ast_hash": "c9006332f6e177a6c108166f4c46d0a5",
-    "semantic_hash": "c9006332f6e177a6c108166f4c46d0a5"
+    "mtime": 1796230308.8505766,
+    "seen": 1796230313.1429884,
+    "ast_hash": "8f1648ab349a056ec2ecab26ad2d4946",
+    "semantic_hash": "8f1648ab349a056ec2ecab26ad2d4946"
   },
   "Sources/KeyVaultApp/Views/SettingsView.swift": {
-    "mtime": 1796202500.4340248,
-    "seen": 1796202505.892644,
+    "mtime": 1796230308.8505766,
+    "seen": 1796230313.1430495,
     "ast_hash": "3cbdca49fc75f6dec8b5d0c020134e4d",
     "semantic_hash": "3cbdca49fc75f6dec8b5d0c020134e4d"
   },
   "Sources/KeyVaultApp/Views/Sheets.swift": {
-    "mtime": 1796202500.4340248,
-    "seen": 1796202505.8926785,
-    "ast_hash": "e5d08fed46d80ea3308fd373476d06e3",
-    "semantic_hash": "e5d08fed46d80ea3308fd373476d06e3"
+    "mtime": 1796230308.8505766,
+    "seen": 1796230313.1431024,
+    "ast_hash": "76a4bb1e6920a35d15420480e59dec8b",
+    "semantic_hash": "76a4bb1e6920a35d15420480e59dec8b"
   },
   "Sources/KeyVaultApp/Views/Support.swift": {
-    "mtime": 1796202500.4340248,
-    "seen": 1796202505.892711,
-    "ast_hash": "8fd5d70eae0040c2618dcd04be12fa5f",
-    "semantic_hash": "8fd5d70eae0040c2618dcd04be12fa5f"
+    "mtime": 1796230308.8505766,
+    "seen": 1796230313.143136,
+    "ast_hash": "cba47c47f857110550a6fafb27b3f35a",
+    "semantic_hash": "cba47c47f857110550a6fafb27b3f35a"
   },
   "Sources/KeyVaultApp/Views/VaultPopover.swift": {
-    "mtime": 1796202500.4340248,
-    "seen": 1796202505.8927433,
-    "ast_hash": "8a19367cbe66b6cdbd7024d3f2b06c27",
-    "semantic_hash": "8a19367cbe66b6cdbd7024d3f2b06c27"
+    "mtime": 1796230308.8505766,
+    "seen": 1796230313.1431668,
+    "ast_hash": "6f3655fa52e2152ce8ded85588ab8b92",
+    "semantic_hash": "6f3655fa52e2152ce8ded85588ab8b92"
   },
   "Sources/KeyVaultCore/Backup/ImportPlan.swift": {
-    "mtime": 1796202500.4347496,
-    "seen": 1796202505.8927755,
+    "mtime": 1796230308.852021,
+    "seen": 1796230313.1431973,
     "ast_hash": "2731d213e51e2784dd94445e8eb0f643",
     "semantic_hash": "2731d213e51e2784dd94445e8eb0f643"
   },
   "Sources/KeyVaultCore/Backup/SnapshotStore.swift": {
-    "mtime": 1796202500.4348185,
-    "seen": 1796202505.8928072,
+    "mtime": 1796230308.8521104,
+    "seen": 1796230313.143228,
     "ast_hash": "1858a0978c1b454ec8e850df2eb52fdd",
     "semantic_hash": "1858a0978c1b454ec8e850df2eb52fdd"
   },
   "Sources/KeyVaultCore/Backup/VaultArchive.swift": {
-    "mtime": 1796202500.4348185,
-    "seen": 1796202505.892839,
+    "mtime": 1796230308.8521104,
+    "seen": 1796230313.1432579,
     "ast_hash": "092c176f22e3108e2b6a9430c877971c",
     "semantic_hash": "092c176f22e3108e2b6a9430c877971c"
   },
   "Sources/KeyVaultCore/Crypto/VaultCrypto.swift": {
-    "mtime": 1796202500.4348185,
-    "seen": 1796202505.8928704,
+    "mtime": 1796230308.8521104,
+    "seen": 1796230313.1432872,
     "ast_hash": "d3b76ec1ad04efcc02985cb6a2db6e51",
     "semantic_hash": "d3b76ec1ad04efcc02985cb6a2db6e51"
   },
   "Sources/KeyVaultCore/EnvFileFormat.swift": {
-    "mtime": 1796202500.4348185,
-    "seen": 1796202505.8929017,
+    "mtime": 1796230308.8521104,
+    "seen": 1796230313.1433165,
     "ast_hash": "793a931aaa703a85be6f97f78938ddef",
     "semantic_hash": "793a931aaa703a85be6f97f78938ddef"
   },
   "Sources/KeyVaultCore/Keychain/KeychainStore.swift": {
-    "mtime": 1796202500.4348185,
-    "seen": 1796202505.8929303,
+    "mtime": 1796230308.8521104,
+    "seen": 1796230313.1433442,
     "ast_hash": "4f381006c4720bdb99d4f8b65d625fa2",
     "semantic_hash": "4f381006c4720bdb99d4f8b65d625fa2"
   },
-  "Sources/KeyVaultCore/Models/ActivityLogEntry.swift": {
-    "mtime": 1796202500.4348185,
-    "seen": 1796202505.892962,
-    "ast_hash": "9fa0798baa1cffe20e18ed9afcca9956",
-    "semantic_hash": "9fa0798baa1cffe20e18ed9afcca9956"
-  },
   "Sources/KeyVaultCore/Models/Environment.swift": {
-    "mtime": 1796202500.4352493,
-    "seen": 1796202505.8929935,
+    "mtime": 1796230308.8521104,
+    "seen": 1796230313.1433756,
     "ast_hash": "377f3133395f6bcfc5775eecf968b0f4",
     "semantic_hash": "377f3133395f6bcfc5775eecf968b0f4"
   },
   "Sources/KeyVaultCore/Models/Project.swift": {
-    "mtime": 1796202500.4352493,
-    "seen": 1796202505.893025,
+    "mtime": 1796230308.85248,
+    "seen": 1796230313.1434064,
     "ast_hash": "253709030509690a6fed1f12e98f75a5",
     "semantic_hash": "253709030509690a6fed1f12e98f75a5"
   },
   "Sources/KeyVaultCore/Models/Secret.swift": {
-    "mtime": 1796202500.4352493,
-    "seen": 1796202505.8930566,
-    "ast_hash": "fa69fb6ff9b440be6b84ba15b74844d2",
-    "semantic_hash": "fa69fb6ff9b440be6b84ba15b74844d2"
-  },
-  "Sources/KeyVaultCore/Models/SecretInfo.swift": {
-    "mtime": 1796202500.4352493,
-    "seen": 1796202505.893087,
-    "ast_hash": "76a8b46ba2255f3aabb5884467e83c3b",
-    "semantic_hash": "76a8b46ba2255f3aabb5884467e83c3b"
-  },
-  "Sources/KeyVaultCore/SecretWorkspace.swift": {
-    "mtime": 1796202500.4352493,
-    "seen": 1796202505.8931181,
-    "ast_hash": "30888105a140011137e779cf23f6d5b3",
-    "semantic_hash": "30888105a140011137e779cf23f6d5b3"
+    "mtime": 1796230308.85248,
+    "seen": 1796230313.143436,
+    "ast_hash": "c6680ac469692b5e421187bce74f7824",
+    "semantic_hash": "c6680ac469692b5e421187bce74f7824"
   },
   "Sources/KeyVaultCore/StandardEnvironment.swift": {
-    "mtime": 1796202500.4352493,
-    "seen": 1796202505.893147,
+    "mtime": 1796230308.85248,
+    "seen": 1796230313.1434655,
     "ast_hash": "2b53cffa3aac13b7334382a4dfc7a812",
     "semantic_hash": "2b53cffa3aac13b7334382a4dfc7a812"
   },
   "Sources/KeyVaultCore/Storage/AtomicFileWriter.swift": {
-    "mtime": 1796202500.4352493,
-    "seen": 1796202505.8931758,
+    "mtime": 1796230308.85248,
+    "seen": 1796230313.1434934,
     "ast_hash": "ac8c29ca3f1aa3cfbc532e21ffb0c614",
     "semantic_hash": "ac8c29ca3f1aa3cfbc532e21ffb0c614"
   },
   "Sources/KeyVaultCore/Storage/VaultRecords.swift": {
-    "mtime": 1796202500.4356167,
-    "seen": 1796202505.8932083,
-    "ast_hash": "e1dbcf30eb0f353ac9699505c18740f2",
-    "semantic_hash": "e1dbcf30eb0f353ac9699505c18740f2"
+    "mtime": 1796230308.8526301,
+    "seen": 1796230313.143553,
+    "ast_hash": "e13824b9ad6a6e850227add812e5ec3b",
+    "semantic_hash": "e13824b9ad6a6e850227add812e5ec3b"
   },
   "Sources/KeyVaultCore/Storage/VaultStore.swift": {
-    "mtime": 1796202500.4356167,
-    "seen": 1796202505.8932397,
-    "ast_hash": "4cf5cfc9a810049f51382f41a50da8b3",
-    "semantic_hash": "4cf5cfc9a810049f51382f41a50da8b3"
-  },
-  "Sources/KeyVaultCore/Storage/VaultStoreActivityQueries.swift": {
-    "mtime": 1796202500.4356167,
-    "seen": 1796202505.893293,
-    "ast_hash": "06f0ebd19c99c4d8bebc6cefea6cb93f",
-    "semantic_hash": "06f0ebd19c99c4d8bebc6cefea6cb93f"
+    "mtime": 1796230308.8526301,
+    "seen": 1796230313.1435826,
+    "ast_hash": "c07a1f5268ca417f94fd9394a0d3ea5c",
+    "semantic_hash": "c07a1f5268ca417f94fd9394a0d3ea5c"
   },
   "Sources/KeyVaultCore/Storage/VaultStoreConfigQueries.swift": {
-    "mtime": 1796202500.4356167,
-    "seen": 1796202505.8933315,
-    "ast_hash": "fc000685e40dac6cee0c6d6e0ba22ea1",
-    "semantic_hash": "fc000685e40dac6cee0c6d6e0ba22ea1"
+    "mtime": 1796230308.8526301,
+    "seen": 1796230313.1436129,
+    "ast_hash": "0de6b9a3d5d8fb1742ab0d209172886b",
+    "semantic_hash": "0de6b9a3d5d8fb1742ab0d209172886b"
   },
   "Sources/KeyVaultCore/Storage/VaultStoreEnvironmentQueries.swift": {
-    "mtime": 1796202500.4356167,
-    "seen": 1796202505.8933647,
-    "ast_hash": "bfc7c94e60c7b660f67f8b8415c63a6c",
-    "semantic_hash": "bfc7c94e60c7b660f67f8b8415c63a6c"
+    "mtime": 1796230308.8526301,
+    "seen": 1796230313.1436427,
+    "ast_hash": "339ccee19b2e4078c1987c8ec9628be5",
+    "semantic_hash": "339ccee19b2e4078c1987c8ec9628be5"
   },
   "Sources/KeyVaultCore/Storage/VaultStoreMigrations.swift": {
-    "mtime": 1796202500.4356167,
-    "seen": 1796202505.8933976,
-    "ast_hash": "24e37ebaf2395fedc9fc34f3c49f284f",
-    "semantic_hash": "24e37ebaf2395fedc9fc34f3c49f284f"
+    "mtime": 1796230308.8526301,
+    "seen": 1796230313.1436722,
+    "ast_hash": "cc1935c11c2e7a03987054e7e45826b9",
+    "semantic_hash": "cc1935c11c2e7a03987054e7e45826b9"
   },
   "Sources/KeyVaultCore/Storage/VaultStoreProjectQueries.swift": {
-    "mtime": 1796202500.4356167,
-    "seen": 1796202505.8934295,
-    "ast_hash": "95c05e4535b64c01df2c785df13c7e6b",
-    "semantic_hash": "95c05e4535b64c01df2c785df13c7e6b"
+    "mtime": 1796230308.8526301,
+    "seen": 1796230313.1437027,
+    "ast_hash": "6257a30d001c978ec832b2342fbcc0d9",
+    "semantic_hash": "6257a30d001c978ec832b2342fbcc0d9"
   },
   "Sources/KeyVaultCore/Storage/VaultStoreSecretQueries.swift": {
-    "mtime": 1796202500.4356167,
-    "seen": 1796202505.893461,
-    "ast_hash": "390f6929173d07dbceff7928fd011862",
-    "semantic_hash": "390f6929173d07dbceff7928fd011862"
+    "mtime": 1796230308.8526301,
+    "seen": 1796230313.143733,
+    "ast_hash": "e5650a39a98ce94d5f86958d4ae22f99",
+    "semantic_hash": "e5650a39a98ce94d5f86958d4ae22f99"
   },
   "Sources/KeyVaultCore/Storage/VaultStoreSupport.swift": {
-    "mtime": 1796202500.4356167,
-    "seen": 1796202505.8934922,
+    "mtime": 1796230308.8526301,
+    "seen": 1796230313.1437626,
     "ast_hash": "787fdb817a0417b0064be292ce667abd",
     "semantic_hash": "787fdb817a0417b0064be292ce667abd"
   },
   "Sources/KeyVaultCore/Vault.swift": {
-    "mtime": 1796202500.4356167,
-    "seen": 1796202505.893525,
-    "ast_hash": "2de79b2ffdf569e14101eccf21397792",
-    "semantic_hash": "2de79b2ffdf569e14101eccf21397792"
+    "mtime": 1796230308.8526301,
+    "seen": 1796230313.1437924,
+    "ast_hash": "27aab26460223601046de53e8022b942",
+    "semantic_hash": "27aab26460223601046de53e8022b942"
   },
   "Sources/KeyVaultCore/VaultConfiguration.swift": {
-    "mtime": 1796202500.4356167,
-    "seen": 1796202505.8935547,
+    "mtime": 1796230308.8526301,
+    "seen": 1796230313.1438203,
     "ast_hash": "c1bf62619e8ab60e7fc854aad59e960b",
     "semantic_hash": "c1bf62619e8ab60e7fc854aad59e960b"
   },
   "Sources/KeyVaultCore/VaultError.swift": {
-    "mtime": 1796202500.4356167,
-    "seen": 1796202505.8935835,
-    "ast_hash": "52fd49b46f0dd2f19e5942c774299d28",
-    "semantic_hash": "52fd49b46f0dd2f19e5942c774299d28"
-  },
-  "Tests/KeyVaultCoreTests/ActivityLogTests.swift": {
-    "mtime": 1796202500.4363918,
-    "seen": 1796202505.8936124,
-    "ast_hash": "7eb5abf212aec373159977a495685db0",
-    "semantic_hash": "7eb5abf212aec373159977a495685db0"
+    "mtime": 1796230308.8526301,
+    "seen": 1796230313.1438477,
+    "ast_hash": "becd1ce2baaeea5ca610eed2f2f37e98",
+    "semantic_hash": "becd1ce2baaeea5ca610eed2f2f37e98"
   },
   "Tests/KeyVaultCoreTests/AtomicFileWriterTests.swift": {
-    "mtime": 1796202500.4364605,
-    "seen": 1796202505.8936412,
+    "mtime": 1796230308.8533347,
+    "seen": 1796230313.1438744,
     "ast_hash": "d6e9d40de09dd1292df33ac2b0cf9e91",
     "semantic_hash": "d6e9d40de09dd1292df33ac2b0cf9e91"
   },
   "Tests/KeyVaultCoreTests/CriticalFlowTests.swift": {
-    "mtime": 1796202500.4364605,
-    "seen": 1796202505.8936698,
-    "ast_hash": "1ba471c7a1e35ccbc8d3bde870fc9561",
-    "semantic_hash": "1ba471c7a1e35ccbc8d3bde870fc9561"
+    "mtime": 1796230308.8533905,
+    "seen": 1796230313.143901,
+    "ast_hash": "0c8157f857d40e834cacb27f217108df",
+    "semantic_hash": "0c8157f857d40e834cacb27f217108df"
   },
   "Tests/KeyVaultCoreTests/EnvironmentSwitchingTests.swift": {
-    "mtime": 1796202500.4364605,
-    "seen": 1796202505.893699,
-    "ast_hash": "cf3a5e1d5f9fc0fe085b0e7229c2eaf2",
-    "semantic_hash": "cf3a5e1d5f9fc0fe085b0e7229c2eaf2"
+    "mtime": 1796230308.8533905,
+    "seen": 1796230313.143928,
+    "ast_hash": "2cf881127e52f879d3e925eed84cdb57",
+    "semantic_hash": "2cf881127e52f879d3e925eed84cdb57"
   },
   "Tests/KeyVaultCoreTests/ImportPlanTests.swift": {
-    "mtime": 1796202500.4364605,
-    "seen": 1796202505.8937285,
+    "mtime": 1796230308.8533905,
+    "seen": 1796230313.143955,
     "ast_hash": "8d896be31b5bc84053c12e0d84de3b25",
     "semantic_hash": "8d896be31b5bc84053c12e0d84de3b25"
   },
   "Tests/KeyVaultCoreTests/KeyVaultCoreTests.swift": {
-    "mtime": 1796202500.4364605,
-    "seen": 1796202505.8937576,
-    "ast_hash": "52c0c4d6cc454d0cbdff0970a38d1a31",
-    "semantic_hash": "52c0c4d6cc454d0cbdff0970a38d1a31"
-  },
-  "Tests/KeyVaultCoreTests/SecretSearchTests.swift": {
-    "mtime": 1796202500.4364605,
-    "seen": 1796202505.893787,
-    "ast_hash": "fd47c34dbcfae41b2e65afbd2818c442",
-    "semantic_hash": "fd47c34dbcfae41b2e65afbd2818c442"
+    "mtime": 1796230308.8533905,
+    "seen": 1796230313.1439812,
+    "ast_hash": "c44115659834339a05397f7186efa40c",
+    "semantic_hash": "c44115659834339a05397f7186efa40c"
   },
   "Tests/KeyVaultCoreTests/SnapshotStoreTests.swift": {
-    "mtime": 1796202500.4364605,
-    "seen": 1796202505.893815,
-    "ast_hash": "dc08ae3b955c2f6c79e786e5b56a7a20",
-    "semantic_hash": "dc08ae3b955c2f6c79e786e5b56a7a20"
+    "mtime": 1796230308.8533905,
+    "seen": 1796230313.144076,
+    "ast_hash": "72538889d35e8b7e665eb71cd3fd98d4",
+    "semantic_hash": "72538889d35e8b7e665eb71cd3fd98d4"
   },
   "Tests/KeyVaultCoreTests/StandardEnvironmentTests.swift": {
-    "mtime": 1796202500.4364605,
-    "seen": 1796202505.8938434,
+    "mtime": 1796230308.8533905,
+    "seen": 1796230313.1441042,
     "ast_hash": "ccc424481a1ff972c044f1ff6b15866f",
     "semantic_hash": "ccc424481a1ff972c044f1ff6b15866f"
   },
   "Tests/KeyVaultCoreTests/TextImportExportTests.swift": {
-    "mtime": 1796202500.4364605,
-    "seen": 1796202505.8938715,
+    "mtime": 1796230308.8533905,
+    "seen": 1796230313.1441307,
     "ast_hash": "0f20a99f17fd5d2f401ad0674c94b2ee",
     "semantic_hash": "0f20a99f17fd5d2f401ad0674c94b2ee"
   },
   "Tests/KeyVaultCoreTests/VaultArchiveTests.swift": {
-    "mtime": 1796202500.4364605,
-    "seen": 1796202505.8938997,
+    "mtime": 1796230308.8533905,
+    "seen": 1796230313.1441576,
     "ast_hash": "9ecadc86be981ce8eb4d0049ab5f79c2",
     "semantic_hash": "9ecadc86be981ce8eb4d0049ab5f79c2"
   },
   "Tests/KeyVaultCoreTests/VaultWriteValidationTests.swift": {
-    "mtime": 1796202500.4364605,
-    "seen": 1796202505.8939283,
+    "mtime": 1796230308.8533905,
+    "seen": 1796230313.1441846,
     "ast_hash": "817ebddd2d709383a808a770fffe1764",
     "semantic_hash": "817ebddd2d709383a808a770fffe1764"
+  },
+  "Sources/KeyVaultApp/Views/SearchResultsView.swift": {
+    "mtime": 1796230308.8505766,
+    "seen": 1796230313.143019,
+    "ast_hash": "3ac78770130ada16e645e927bfc06228",
+    "semantic_hash": "3ac78770130ada16e645e927bfc06228"
+  },
+  "Sources/KeyVaultCore/Storage/SQLiteDatabase.swift": {
+    "mtime": 1796230308.8526301,
+    "seen": 1796230313.1435225,
+    "ast_hash": "2e7f8d3eede778868465a11a7072f0f9",
+    "semantic_hash": "2e7f8d3eede778868465a11a7072f0f9"
+  },
+  "Tests/KeyVaultCoreTests/SQLiteDatabaseTests.swift": {
+    "mtime": 1796230308.8533905,
+    "seen": 1796230313.144008,
+    "ast_hash": "5cb37d76e00bdf6b2b158403bdac53e2",
+    "semantic_hash": "5cb37d76e00bdf6b2b158403bdac53e2"
+  },
+  "Tests/KeyVaultCoreTests/SecretListingTests.swift": {
+    "mtime": 1796230308.8533905,
+    "seen": 1796230313.1440349,
+    "ast_hash": "dd3c7aaa003d7507cd1402a96da30347",
+    "semantic_hash": "dd3c7aaa003d7507cd1402a96da30347"
   }
 }
