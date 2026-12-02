@@ -138,14 +138,10 @@ struct NewSecretSheet: View {
                         Text("· déduit du nom").font(.caption).foregroundStyle(.tertiary)
                     }
                 }
-                Picker("Environnement", selection: Binding(
+                EnvironmentSwitch(selection: Binding(
                     get: { environment },
                     set: { environment = $0; environmentChosen = true }
-                )) {
-                    ForEach(StandardEnvironment.all, id: \.self) { Text($0).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                ))
                 .frame(width: 160)
             }
             VStack(alignment: .leading, spacing: 4) {

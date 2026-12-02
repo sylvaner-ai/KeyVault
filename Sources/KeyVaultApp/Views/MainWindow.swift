@@ -168,8 +168,12 @@ struct ProjectSidebar: View {
         )) {
             Section("Projets") {
                 ForEach(vault.projects) { project in
-                    Label(project.name, systemImage: project.icon ?? "folder")
-                        .tag(project.id)
+                    Label {
+                        Text(project.name)
+                    } icon: {
+                        Image(systemName: project.icon ?? "folder").foregroundStyle(Color.brand)
+                    }
+                    .tag(project.id)
                         .contextMenu {
                             Button("Modifier le projet…") { sheet = .editProject(project) }
                             Divider()
@@ -181,6 +185,8 @@ struct ProjectSidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+        .background(Color.sidebarWash)
         .safeAreaInset(edge: .bottom) {
             Button {
                 sheet = .newProject
@@ -189,6 +195,7 @@ struct ProjectSidebar: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.borderless)
+            .foregroundStyle(Color.brand)
             .keyboardShortcut("n", modifiers: [.command, .shift])
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
@@ -208,6 +215,10 @@ struct SecretsPane: View {
     @State private var revealed: Set<Secret.ID> = []
     @State private var secretToDelete: Secret?
     @State private var toast: String?
+    @FocusState private var listFocused: Bool
+
+    private static let nameColumnWidth: CGFloat = 230
+    private static let detailWidth: CGFloat = 300
 
     private var filtered: [Secret] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
@@ -226,58 +237,54 @@ struct SecretsPane: View {
         return "\(count) secret\(count > 1 ? "s" : "")"
     }
 
+    // Le panneau de détail est toujours là : l'ouvrir et le fermer ferait bouger toute la zone centrale.
     var body: some View {
-        content
-            .navigationTitle(vault.selectedProject?.name ?? "KeyVault")
-            .navigationSubtitle(subtitle)
-            .searchable(text: $query, placement: .toolbar, prompt: "Rechercher")
-            .toolbar { toolbarContent }
-            .inspector(isPresented: Binding(
-                get: { selectedSecret != nil },
-                set: { if !$0 { selection = nil } }
-            )) {
-                if let secret = selectedSecret {
-                    SecretInspector(
-                        secret: secret,
-                        revealed: $revealed,
-                        onCopy: { copy(secret, $0) },
-                        onEdit: { sheet = .editSecret(secret) },
-                        onDelete: { secretToDelete = secret },
-                        onMoved: { selection = nil }
-                    )
-                    .inspectorColumnWidth(min: 260, ideal: 300, max: 380)
-                }
-            }
-            .overlay(alignment: .bottom) {
+        HStack(spacing: 0) {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Divider()
+            detailPanel
+                .frame(width: Self.detailWidth)
+                .frame(maxHeight: .infinity)
+                .background(Color.cardWash)
+        }
+        .background(Color.canvasWash)
+        .navigationTitle(vault.selectedProject?.name ?? "KeyVault")
+        .navigationSubtitle(subtitle)
+        .searchable(text: $query, placement: .toolbar, prompt: "Rechercher")
+        .toolbar { toolbarContent }
+        .overlay(alignment: .bottom) {
+            ZStack {
                 if let toast { CopiedToast(message: toast) }
             }
             .animation(.easeInOut(duration: 0.2), value: toast)
-            .onChange(of: vault.selectedProject?.id) { _, _ in
+        }
+        .onChange(of: vault.selectedProject?.id) { _, _ in
+            selection = nil
+            revealed = []
+            query = ""
+        }
+        .onChange(of: vault.selectedEnvironment?.id) { _, _ in selection = nil }
+        .confirmationDialog(
+            "Supprimer « \(secretToDelete?.name ?? "") » ?",
+            isPresented: Binding(
+                get: { secretToDelete != nil },
+                set: { if !$0 { secretToDelete = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: secretToDelete
+        ) { secret in
+            Button("Supprimer le secret", role: .destructive) {
+                vault.delete(secret)
                 selection = nil
-                revealed = []
-                query = ""
             }
-            .onChange(of: vault.selectedEnvironment?.id) { _, _ in selection = nil }
-            .confirmationDialog(
-                "Supprimer « \(secretToDelete?.name ?? "") » ?",
-                isPresented: Binding(
-                    get: { secretToDelete != nil },
-                    set: { if !$0 { secretToDelete = nil } }
-                ),
-                titleVisibility: .visible,
-                presenting: secretToDelete
-            ) { secret in
-                Button("Supprimer le secret", role: .destructive) {
-                    vault.delete(secret)
-                    selection = nil
-                }
-                Button("Annuler", role: .cancel) {}
-            } message: { _ in
-                Text("Cette action est irréversible. Une sauvegarde automatique est créée si elle est activée.")
-            }
+            Button("Annuler", role: .cancel) {}
+        } message: { _ in
+            Text("Cette action est irréversible. Une sauvegarde automatique est créée si elle est activée.")
+        }
     }
 
-    // MARK: Contenu
+    // MARK: Liste
 
     @ViewBuilder
     private var content: some View {
@@ -289,60 +296,65 @@ struct SecretsPane: View {
                 Text("Ajoutez une clé, ou importez un fichier .env.")
             } actions: {
                 Button("Nouveau secret") { sheet = .newSecret(importMode: false) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(BrandButtonStyle())
                 Button("Importer un .env…") { sheet = .newSecret(importMode: true) }
             }
         } else if filtered.isEmpty {
             ContentUnavailableView.search(text: query)
         } else {
-            table
+            listView
         }
     }
 
-    private var table: some View {
-        Table(filtered, selection: $selection) {
-            TableColumn("Nom") { secret in
-                Text(secret.name)
-                    .font(.secretName)
-                    .lineLimit(1)
+    private var listView: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Text("Nom").frame(width: Self.nameColumnWidth, alignment: .leading)
+                Text("Valeur").frame(maxWidth: .infinity, alignment: .leading)
             }
-            TableColumn("Valeur") { secret in
-                Text(revealed.contains(secret.id) ? secret.value : Mask.text)
-                    .font(.secretValue)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            TableColumn("") { secret in
-                HStack(spacing: 6) {
-                    Button {
-                        toggleReveal(secret)
-                    } label: {
-                        Image(systemName: revealed.contains(secret.id) ? "eye.slash" : "eye")
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+            Divider()
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(spacing: 2) {
+                        ForEach(filtered) { secret in
+                            SecretRow(
+                                secret: secret,
+                                nameWidth: Self.nameColumnWidth,
+                                isSelected: selection == secret.id,
+                                isRevealed: revealed.contains(secret.id),
+                                onSelect: {
+                                    selection = secret.id
+                                    listFocused = true
+                                },
+                                onToggleReveal: { toggleReveal(secret) },
+                                onCopy: { copy(secret, $0) },
+                                onEdit: { sheet = .editSecret(secret) },
+                                onDelete: { secretToDelete = secret }
+                            )
+                            .id(secret.id)
+                        }
                     }
-                    .help(revealed.contains(secret.id) ? "Masquer la valeur" : "Afficher la valeur")
-                    Button {
-                        copy(secret, .value)
-                    } label: {
-                        Image(systemName: "doc.on.doc")
-                    }
-                    .help("Copier la valeur")
+                    .padding(8)
                 }
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
+                .onChange(of: selection) { _, id in
+                    if let id { proxy.scrollTo(id) }
+                }
             }
-            .width(min: 64, ideal: 64, max: 64)
         }
-        .contextMenu(forSelectionType: Secret.ID.self) { ids in
-            if let secret = secret(for: ids) {
-                Button("Copier la valeur") { copy(secret, .value) }
-                Button("Copier NOM=valeur") { copy(secret, .dotenvLine) }
-                Button("Modifier…") { sheet = .editSecret(secret) }
-                Divider()
-                Button("Supprimer…", role: .destructive) { secretToDelete = secret }
-            }
-        } primaryAction: { ids in
-            if let secret = secret(for: ids) { copy(secret, .value) }
+        .focusable()
+        .focused($listFocused)
+        .focusEffectDisabled()
+        .onKeyPress(.downArrow) {
+            moveSelection(1)
+            return .handled
+        }
+        .onKeyPress(.upArrow) {
+            moveSelection(-1)
+            return .handled
         }
         .onKeyPress(.return) {
             guard let secret = selectedSecret else { return .ignored }
@@ -359,26 +371,46 @@ struct SecretsPane: View {
         }
     }
 
+    // MARK: Détail
+
+    @ViewBuilder
+    private var detailPanel: some View {
+        if let secret = selectedSecret {
+            SecretInspector(
+                secret: secret,
+                isRevealed: revealed.contains(secret.id),
+                onToggleReveal: { toggleReveal(secret) },
+                onCopy: { copy(secret, $0) },
+                onEdit: { sheet = .editSecret(secret) },
+                onDelete: { secretToDelete = secret },
+                onMoved: { selection = nil }
+            )
+        } else {
+            VStack(spacing: 8) {
+                Image(systemName: "key")
+                    .font(.system(size: 30))
+                    .foregroundStyle(Color.brand.opacity(0.5))
+                Text("Sélectionnez un secret")
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
     // MARK: Barre d'outils
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            Picker("Environnement", selection: Binding(
+            EnvironmentSwitch(selection: Binding(
                 get: { vault.selectedEnvironment?.name ?? StandardEnvironment.prod },
                 set: { name in
                     if let env = vault.environments.first(where: { $0.name == name }) {
                         vault.makeEnvironmentActive(env)
                     }
                 }
-            )) {
-                ForEach(vault.environments) { env in
-                    Text(env.name).tag(env.name)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 120)
+            ))
+            .frame(width: 132)
             .help("Environnement affiché")
         }
         ToolbarItem(placement: .primaryAction) {
@@ -419,7 +451,7 @@ struct SecretsPane: View {
                 Label("Nouveau secret", systemImage: "plus")
                     .labelStyle(.titleAndIcon)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(BrandButtonStyle())
             .keyboardShortcut("n", modifiers: .command)
             .help("Nouveau secret (⌘N)")
         }
@@ -427,17 +459,22 @@ struct SecretsPane: View {
 
     // MARK: Actions
 
-    private func secret(for ids: Set<Secret.ID>) -> Secret? {
-        guard let id = ids.first else { return nil }
-        return vault.secrets.first { $0.id == id }
-    }
-
     private func toggleReveal(_ secret: Secret) {
         if revealed.contains(secret.id) {
             revealed.remove(secret.id)
         } else {
             revealed.insert(secret.id)
         }
+    }
+
+    private func moveSelection(_ delta: Int) {
+        let list = filtered
+        guard !list.isEmpty else { return }
+        guard let current = list.firstIndex(where: { $0.id == selection }) else {
+            selection = (delta > 0 ? list.first : list.last)?.id
+            return
+        }
+        selection = list[min(max(current + delta, 0), list.count - 1)].id
     }
 
     private func copy(_ secret: Secret, _ format: VaultViewModel.CopyFormat) {
@@ -454,18 +491,81 @@ struct SecretsPane: View {
     }
 }
 
+// MARK: - Ligne de secret
+
+private struct SecretRow: View {
+    let secret: Secret
+    let nameWidth: CGFloat
+    let isSelected: Bool
+    let isRevealed: Bool
+    let onSelect: () -> Void
+    let onToggleReveal: () -> Void
+    let onCopy: (VaultViewModel.CopyFormat) -> Void
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(secret.name)
+                .font(.secretName)
+                .lineLimit(1)
+                .frame(width: nameWidth, alignment: .leading)
+            Text(isRevealed ? secret.value : Mask.text)
+                .font(.secretValue)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
+                Button(action: onToggleReveal) {
+                    Image(systemName: isRevealed ? "eye.slash" : "eye")
+                }
+                .help(isRevealed ? "Masquer la valeur" : "Afficher la valeur")
+                Button {
+                    onCopy(.value)
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                }
+                .help("Copier la valeur")
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(isSelected ? Color.brand : Color.secondary)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 40)
+        .background(rowBackground, in: RoundedRectangle(cornerRadius: 8))
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .onTapGesture(perform: onSelect)
+        .contextMenu {
+            Button("Copier la valeur") { onCopy(.value) }
+            Button("Copier NOM=valeur") { onCopy(.dotenvLine) }
+            Button(isRevealed ? "Masquer la valeur" : "Afficher la valeur", action: onToggleReveal)
+            Button("Modifier…", action: onEdit)
+            Divider()
+            Button("Supprimer…", role: .destructive, action: onDelete)
+        }
+    }
+
+    private var rowBackground: Color {
+        if isSelected { return Color.brand.opacity(0.16) }
+        return hovering ? Color.primary.opacity(0.05) : Color.clear
+    }
+}
+
 // MARK: - Détail d'un secret
 
 struct SecretInspector: View {
     @Environment(VaultViewModel.self) private var vault
     let secret: Secret
-    @Binding var revealed: Set<Secret.ID>
+    let isRevealed: Bool
+    let onToggleReveal: () -> Void
     let onCopy: (VaultViewModel.CopyFormat) -> Void
     let onEdit: () -> Void
     let onDelete: () -> Void
     let onMoved: () -> Void
-
-    private var isRevealed: Bool { revealed.contains(secret.id) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -480,31 +580,26 @@ struct SecretInspector: View {
                         .font(.secretValue)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Button {
-                        if isRevealed { revealed.remove(secret.id) } else { revealed.insert(secret.id) }
-                    } label: {
+                    Button(action: onToggleReveal) {
                         Image(systemName: isRevealed ? "eye.slash" : "eye")
                     }
                     .buttonStyle(.borderless)
+                    .foregroundStyle(Color.brand)
                     .help(isRevealed ? "Masquer la valeur" : "Afficher la valeur")
                 }
                 .padding(8)
-                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 7))
+                .background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
             }
 
             field("Environnement") {
-                Picker("Environnement", selection: Binding(
+                EnvironmentSwitch(selection: Binding(
                     get: { vault.selectedEnvironment?.name ?? StandardEnvironment.prod },
                     set: { name in
                         guard name != vault.selectedEnvironment?.name else { return }
                         vault.moveSecret(secret, toEnvironmentName: name)
                         onMoved()
                     }
-                )) {
-                    ForEach(StandardEnvironment.all, id: \.self) { Text($0).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                ))
             }
 
             field("Note") {
@@ -516,17 +611,23 @@ struct SecretInspector: View {
             Spacer(minLength: 8)
 
             VStack(spacing: 8) {
-                actionButton("Copier la valeur", systemImage: "doc.on.doc", prominent: true) { onCopy(.value) }
-                actionButton("Copier NOM=valeur", systemImage: "text.alignleft") { onCopy(.dotenvLine) }
-                actionButton("Modifier…", systemImage: "pencil") { onEdit() }
-                Divider().padding(.vertical, 2)
-                Button(role: .destructive) {
-                    onDelete()
-                } label: {
-                    Label("Supprimer le secret", systemImage: "trash")
-                        .frame(maxWidth: .infinity)
+                Button { onCopy(.value) } label: {
+                    Label("Copier la valeur", systemImage: "doc.on.doc")
                 }
-                .controlSize(.large)
+                .buttonStyle(BrandButtonStyle(fullWidth: true))
+                Button { onCopy(.dotenvLine) } label: {
+                    Label("Copier NOM=valeur", systemImage: "text.alignleft")
+                }
+                .buttonStyle(SoftButtonStyle())
+                Button(action: onEdit) {
+                    Label("Modifier…", systemImage: "pencil")
+                }
+                .buttonStyle(SoftButtonStyle())
+                Divider().padding(.vertical, 2)
+                Button(role: .destructive, action: onDelete) {
+                    Label("Supprimer le secret", systemImage: "trash")
+                }
+                .buttonStyle(SoftButtonStyle(role: .destructive))
             }
         }
         .padding(16)
@@ -539,24 +640,6 @@ struct SecretInspector: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             content()
-        }
-    }
-
-    @ViewBuilder
-    private func actionButton(
-        _ title: String, systemImage: String, prominent: Bool = false, action: @escaping () -> Void
-    ) -> some View {
-        if prominent {
-            Button(action: action) {
-                Label(title, systemImage: systemImage).frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-        } else {
-            Button(action: action) {
-                Label(title, systemImage: systemImage).frame(maxWidth: .infinity)
-            }
-            .controlSize(.large)
         }
     }
 }
