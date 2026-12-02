@@ -59,7 +59,8 @@ struct VaultPopover: View {
                 unlockedView
             }
         }
-        .frame(width: 360)
+        .frame(width: 360, height: 440, alignment: .top)
+        .background(Color.canvasWash)
         .tint(.brand)
         .preferredColorScheme(vault.colorScheme)
         .onAppear {
@@ -103,11 +104,10 @@ struct VaultPopover: View {
             Text("KeyVault est verrouillé")
                 .font(.headline)
             Button("Déverrouiller") { vault.unlock() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(BrandButtonStyle())
                 .keyboardShortcut(.defaultAction)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 220)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var unlockedView: some View {
@@ -122,7 +122,6 @@ struct VaultPopover: View {
             Divider()
             footer
         }
-        .frame(height: 440)
     }
 
     // MARK: En-tête
@@ -288,17 +287,24 @@ struct VaultPopover: View {
         return HStack(spacing: 10) {
             Image(systemName: "key.fill")
                 .font(.caption)
-                .frame(width: 24, height: 24)
+                .frame(width: 22, height: 22)
                 .background((isSelected ? Color.white : Color.brand).opacity(0.18), in: RoundedRectangle(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 1) {
                 Text(secret.name)
-                    .font(.secretName)
+                    .font(.secretNameCompact)
                     .lineLimit(1)
-                Text(isRevealed ? secret.value : (secret.description ?? " "))
-                    .font(isRevealed ? .secretValue : .caption)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .opacity(0.75)
+                if isRevealed {
+                    Text(secret.value)
+                        .font(.secretValueCompact)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .opacity(0.8)
+                } else if let note = secret.description, !note.isEmpty {
+                    Text(note)
+                        .font(.caption)
+                        .lineLimit(1)
+                        .opacity(0.75)
+                }
             }
             Spacer(minLength: 4)
             if isSelected {
@@ -317,7 +323,7 @@ struct VaultPopover: View {
             }
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
         .foregroundStyle(isSelected ? Color.white : Color.primary)
         .background(isSelected ? Color.brand : Color.clear, in: RoundedRectangle(cornerRadius: 8))
         .contentShape(Rectangle())

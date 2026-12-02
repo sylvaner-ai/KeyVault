@@ -31,15 +31,20 @@ extension Color {
     /// Fond du panneau de détail et des cartes.
     static let cardWash = dynamic(light: (1.0, 1.0, 1.0), dark: (0.102, 0.141, 0.122))
 
+    /// Haut et bas des boutons pleins : assez sombres pour un texte blanc, en clair comme en sombre.
+    static let buttonTop = dynamic(light: (0.047, 0.576, 0.404), dark: (0.086, 0.545, 0.396))
+    static let buttonBottom = dynamic(light: (0.020, 0.420, 0.314), dark: (0.047, 0.392, 0.282))
+
     /// Dégradé des boutons principaux.
     static var brandGradient: LinearGradient {
-        LinearGradient(colors: [.brand, .brandDeep], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [.buttonTop, .buttonBottom], startPoint: .top, endPoint: .bottom)
     }
 }
 
 /// Bouton principal : dégradé vert, texte blanc.
 struct BrandButtonStyle: ButtonStyle {
     var fullWidth = false
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -49,7 +54,7 @@ struct BrandButtonStyle: ButtonStyle {
             .padding(.vertical, 7)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(Color.brandGradient, in: RoundedRectangle(cornerRadius: 8))
-            .opacity(configuration.isPressed ? 0.8 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
     }
 }
 
@@ -108,6 +113,8 @@ enum Mask {
 extension Font {
     static let secretName = Font.system(.body, design: .monospaced)
     static let secretValue = Font.system(.callout, design: .monospaced)
+    static let secretNameCompact = Font.system(.callout, design: .monospaced)
+    static let secretValueCompact = Font.system(size: 12, design: .monospaced)
 }
 
 extension String {

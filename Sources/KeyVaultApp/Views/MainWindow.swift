@@ -143,7 +143,7 @@ struct LockedView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button("Déverrouiller") { vault.unlock() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(BrandButtonStyle())
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
         }
@@ -457,12 +457,12 @@ struct SecretsPane: View {
             }
             .font(.caption.weight(.medium))
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 7)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 6)
             Divider()
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(spacing: 2) {
+                    LazyVStack(spacing: 1) {
                         ForEach(filtered) { secret in
                             SecretRow(
                                 secret: secret,
@@ -481,7 +481,7 @@ struct SecretsPane: View {
                             .id(secret.id)
                         }
                     }
-                    .padding(8)
+                    .padding(6)
                 }
                 .onChange(of: selection) { _, id in
                     if let id { proxy.scrollTo(id) }
@@ -622,20 +622,12 @@ private struct SecretRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(secret.name)
-                    .font(.secretName)
-                    .lineLimit(1)
-                if let note = secret.description, !note.isEmpty {
-                    Text(note)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-            .frame(width: nameWidth, alignment: .leading)
+            Text(secret.name)
+                .font(.secretNameCompact)
+                .lineLimit(1)
+                .frame(width: nameWidth, alignment: .leading)
             Text(isRevealed ? secret.value : Mask.text)
-                .font(.secretValue)
+                .font(.secretValueCompact)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -658,8 +650,9 @@ private struct SecretRow: View {
             .allowsHitTesting(showActions)
         }
         .padding(.horizontal, 12)
-        .frame(height: 46)
-        .background(rowBackground, in: RoundedRectangle(cornerRadius: 8))
+        .frame(height: 30)
+        .background(rowBackground, in: RoundedRectangle(cornerRadius: 6))
+        .help(secret.description ?? "")
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .onTapGesture(perform: onSelect)

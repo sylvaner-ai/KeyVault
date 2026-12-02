@@ -77,7 +77,7 @@ struct NewSecretSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Button(submitTitle) { submit() }
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(BrandButtonStyle())
                     .disabled(!canSubmit)
             }
         }
@@ -329,7 +329,7 @@ struct EditSecretSheet: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(BrandButtonStyle())
                 .disabled(value.isEmpty)
             }
         }
@@ -383,7 +383,7 @@ struct ProjectSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Button(project == nil ? "Créer" : "Enregistrer") { save() }
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(BrandButtonStyle())
                     .disabled(trimmedName.isEmpty)
             }
         }

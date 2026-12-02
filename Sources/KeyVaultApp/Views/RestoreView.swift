@@ -91,7 +91,7 @@ struct RestoreView: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Aperçu") { preview() }
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(BrandButtonStyle())
                     .disabled(fileURL == nil || passphrase.isEmpty)
             }
         }
@@ -158,7 +158,7 @@ struct RestoreView: View {
                     if overwriteKeys.isEmpty { apply() } else { confirmOverwrite = true }
                 }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(BrandButtonStyle())
                 .disabled(plan.items.isEmpty)
             }
         }
@@ -187,7 +187,7 @@ struct RestoreView: View {
                 Spacer()
                 Button("Terminé") { dismiss() }
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(BrandButtonStyle())
             }
         }
     }

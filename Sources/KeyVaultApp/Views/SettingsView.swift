@@ -131,7 +131,7 @@ private struct BackupSettings: View {
                     Text("Déverrouillez KeyVault pour gérer les sauvegardes.")
                 } actions: {
                     Button("Déverrouiller") { vault.unlock() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(BrandButtonStyle())
                 }
             } else {
                 form

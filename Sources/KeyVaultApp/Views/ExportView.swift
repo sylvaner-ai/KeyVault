@@ -84,7 +84,7 @@ struct ExportView: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Exporter…") { export() }
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(BrandButtonStyle())
                     .disabled(!canExport)
             }
         }
@@ -149,7 +149,7 @@ struct ExportView: View {
                 Spacer()
                 Button("Terminé") { dismiss() }
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(BrandButtonStyle())
             }
         }
     }
