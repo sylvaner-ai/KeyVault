@@ -32,6 +32,15 @@ scripts/build-app.sh
 
 L'application est créée dans `.build/KeyVaultApp.app`.
 
+Construire une image disque (`.dmg`) à glisser dans le dossier Applications :
+
+```bash
+scripts/build-dmg.sh
+```
+
+Le fichier est créé dans `.build/KeyVault-<version>.dmg`. L'application n'est pas notarisée : sur un autre Mac,
+macOS demande une confirmation au premier lancement (clic droit sur l'application, puis **Ouvrir**).
+
 Lancer les tests :
 
 ```bash

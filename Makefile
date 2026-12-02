@@ -1,4 +1,4 @@
-.PHONY: run build test app
+.PHONY: run build test app dmg
 
 run:
 	swift run KeyVaultApp
@@ -11,3 +11,6 @@ test:
 
 app:
 	scripts/build-app.sh
+
+dmg:
+	scripts/build-dmg.sh
