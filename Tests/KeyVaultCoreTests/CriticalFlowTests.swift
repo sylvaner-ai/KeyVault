@@ -55,7 +55,7 @@ final class CriticalFlowTests: XCTestCase {
 
     private func populate(_ vault: Vault) throws {
         let app = try vault.addProject(name: "app", path: "/tmp/app")
-        _ = try vault.addEnvironment(name: "live", projectId: app.id, color: "red")
+        _ = try vault.addEnvironment(name: "live", projectId: app.id)
         _ = try vault.add(name: "API_KEY", value: "dev-1", description: "key", projectId: app.id, environmentName: "Prod")
         _ = try vault.add(name: "API_KEY", value: "prod-1", projectId: app.id, environmentName: "live")
         _ = try vault.add(name: "TOKEN", value: "t", projectId: app.id, environmentName: "Prod")

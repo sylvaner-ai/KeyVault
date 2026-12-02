@@ -32,7 +32,6 @@ struct EnvironmentRecord {
     var id: String
     var projectId: String
     var name: String
-    var color: String?
     var createdAt: String
 }
 
@@ -40,7 +39,7 @@ extension EnvironmentRecord {
     init(row: SQLRow) throws {
         self.init(
             id: try row.text("id"), projectId: try row.text("project_id"), name: try row.text("name"),
-            color: row.optionalText("color"), createdAt: try row.text("created_at"))
+            createdAt: try row.text("created_at"))
     }
 }
 

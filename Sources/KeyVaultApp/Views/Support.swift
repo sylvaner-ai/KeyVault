@@ -21,8 +21,6 @@ extension Color {
 
     /// Vert émeraude KeyVault : la teinte de toute l'interface.
     static let brand = dynamic(light: (0.047, 0.576, 0.404), dark: (0.204, 0.827, 0.600))
-    /// Vert profond, pour le bas des dégradés.
-    static let brandDeep = dynamic(light: (0.020, 0.420, 0.314), dark: (0.075, 0.600, 0.439))
     /// Fond de la zone centrale : blanc teinté de menthe.
     static let canvasWash = dynamic(light: (0.969, 0.984, 0.976), dark: (0.067, 0.094, 0.082))
     /// Fond de la barre latérale.

@@ -182,9 +182,8 @@ final class VaultViewModel {
         guard let project = selectedProject else { return }
         do {
             try Vault.shared.setActiveEnvironment(name: env.name, projectId: project.id)
-            let updated = Project(id: project.id, name: project.name, path: project.path,
-                                  activeEnvironment: env.name, icon: project.icon,
-                                  createdAt: project.createdAt)
+            var updated = project
+            updated.activeEnvironment = env.name
             if let idx = projects.firstIndex(where: { $0.id == project.id }) { projects[idx] = updated }
             selectedProject = updated
             selectEnvironment(env)
@@ -276,8 +275,8 @@ final class VaultViewModel {
         renewSession()
         do {
             try Vault.shared.renameProject(id: project.id, newName: newName)
-            let renamed = Project(id: project.id, name: newName, path: project.path,
-                                  activeEnvironment: project.activeEnvironment, icon: project.icon)
+            var renamed = project
+            renamed.name = newName
             if let idx = projects.firstIndex(where: { $0.id == project.id }) { projects[idx] = renamed }
             if selectedProject?.id == project.id { selectedProject = renamed }
         } catch {
@@ -305,8 +304,8 @@ final class VaultViewModel {
         renewSession()
         do {
             try Vault.shared.setProjectIcon(id: project.id, icon: icon)
-            let updated = Project(id: project.id, name: project.name, path: project.path,
-                                  activeEnvironment: project.activeEnvironment, icon: icon)
+            var updated = project
+            updated.icon = icon
             if let idx = projects.firstIndex(where: { $0.id == project.id }) { projects[idx] = updated }
             if selectedProject?.id == project.id { selectedProject = updated }
         } catch {

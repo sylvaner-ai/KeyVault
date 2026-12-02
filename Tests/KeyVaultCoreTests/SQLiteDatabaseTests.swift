@@ -75,6 +75,18 @@ final class SQLiteDatabaseTests: XCTestCase {
         XCTAssertTrue(try db.query("SELECT * FROM child").isEmpty)
     }
 
+    func testVaultFileIsReadableByItsOwnerOnly() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let path = directory.appendingPathComponent("vault.db").path
+
+        _ = try VaultStore(path: path)
+        let attributes = try FileManager.default.attributesOfItem(atPath: path)
+        XCTAssertEqual((attributes[.posixPermissions] as? NSNumber)?.intValue, 0o600)
+    }
+
     func testFreshStoreHasSchemaVersionAndSeed() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

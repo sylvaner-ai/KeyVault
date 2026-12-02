@@ -10,8 +10,8 @@ extension VaultStore {
                 throw VaultError.environmentAlreadyExists(record.name)
             }
             try db.execute("""
-                INSERT INTO environments (id, project_id, name, color, created_at) VALUES (?, ?, ?, ?, ?)
-            """, [record.id, record.projectId, record.name, record.color, record.createdAt])
+                INSERT INTO environments (id, project_id, name, created_at) VALUES (?, ?, ?, ?)
+            """, [record.id, record.projectId, record.name, record.createdAt])
         }
     }
 

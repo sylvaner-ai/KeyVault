@@ -95,7 +95,7 @@ Pour **changer de Mac**, utilisez l'archive à mot de passe (Réglages → Sauve
 - **Valeurs** : AES-256-GCM, un nonce aléatoire par valeur. La clé (256 bits) est dans le trousseau, jamais dans le fichier du coffre.
 - **Archives** : Argon2id (3 itérations, 64 Mio, parallélisme 1, sel de 32 octets) puis AES-256-GCM.
   L'en-tête est authentifié ; les paramètres hors limites sont refusés avant tout calcul.
-- **Fichiers** : écriture atomique, permissions `0600` (dossier des sauvegardes en `0700`).
+- **Fichiers** : écriture atomique, permissions `0600` (base du coffre et fichiers exportés), dossiers du coffre et des sauvegardes en `0700`.
 - **Messages d'erreur et journaux** : aucune valeur de secret, aucun mot de passe.
 - **Presse-papiers** : valeurs marquées « concealed » et effacées après un délai court et réglable.
 - **Verrouillage** : automatique après inactivité, déverrouillage par Touch ID ou mot de passe du Mac.

@@ -88,7 +88,7 @@ public final class Vault {
                                    createdAt: now, updatedAt: now)
         try store.insertProject(record)
         for environment in StandardEnvironment.all {
-            _ = try addEnvironment(name: environment, projectId: record.id, color: nil)
+            _ = try addEnvironment(name: environment, projectId: record.id)
         }
         return Project(id: record.id, name: name, path: path,
                        activeEnvironment: StandardEnvironment.prod, icon: icon)
@@ -152,16 +152,16 @@ public final class Vault {
 
     // MARK: - Environment Management
 
-    public func addEnvironment(name: String, projectId: String, color: String? = nil) throws -> VaultEnvironment {
+    public func addEnvironment(name: String, projectId: String) throws -> VaultEnvironment {
         let record = EnvironmentRecord(id: UUID().uuidString, projectId: projectId,
-                                       name: name, color: color, createdAt: iso8601())
+                                       name: name, createdAt: iso8601())
         try store.insertEnvironment(record)
-        return VaultEnvironment(id: record.id, projectId: projectId, name: name, color: color)
+        return VaultEnvironment(id: record.id, projectId: projectId, name: name)
     }
 
     public func listEnvironments(projectId: String) throws -> [VaultEnvironment] {
         try store.fetchAllEnvironments(projectId: projectId).map {
-            VaultEnvironment(id: $0.id, projectId: $0.projectId, name: $0.name, color: $0.color)
+            VaultEnvironment(id: $0.id, projectId: $0.projectId, name: $0.name)
         }
     }
 
@@ -169,7 +169,7 @@ public final class Vault {
         guard let record = try store.fetchEnvironment(name: name, projectId: projectId) else {
             return nil
         }
-        return VaultEnvironment(id: record.id, projectId: record.projectId, name: record.name, color: record.color)
+        return VaultEnvironment(id: record.id, projectId: record.projectId, name: record.name)
     }
 
     public func renameProject(id: String, newName: String) throws {
@@ -513,7 +513,7 @@ public final class Vault {
             let environments = try store.fetchAllEnvironments(projectId: projectRecord.id)
             let environmentNameById = Dictionary(uniqueKeysWithValues: environments.map { ($0.id, $0.name) })
             var archivedEnvironments = environments
-                .map { ArchiveEnvironment(name: $0.name, color: $0.color) }
+                .map { ArchiveEnvironment(name: $0.name) }
                 .sorted { $0.name < $1.name }
             var archivedSecrets: [ArchiveSecret] = []
 
@@ -626,7 +626,7 @@ public final class Vault {
                 secret.values.map { ArchiveEnvironment(name: $0.environment) }
             }
             for environment in wanted where !knownEnvironments.contains(environment.name) {
-                _ = try addEnvironment(name: environment.name, projectId: target.id, color: environment.color)
+                _ = try addEnvironment(name: environment.name, projectId: target.id)
                 knownEnvironments.insert(environment.name)
                 summary.environmentsCreated += 1
             }
@@ -700,7 +700,9 @@ public final class Vault {
 
     private func vaultFileURL() -> URL {
         let dir = VaultConfiguration.applicationSupportDirectory
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
+                                                 attributes: [.posixPermissions: 0o700])
+        try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
         return VaultConfiguration.vaultFileURL
     }
 

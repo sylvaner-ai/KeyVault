@@ -85,7 +85,7 @@ enum VaultCrypto {
         var bytes = [UInt8](repeating: 0, count: 32)
         let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
         guard status == errSecSuccess else {
-            throw VaultError.keyDerivationFailed("Failed to generate random salt (status \(status)).")
+            throw VaultError.keyDerivationFailed("Génération du sel aléatoire impossible (code \(status)).")
         }
         return Data(bytes)
     }
