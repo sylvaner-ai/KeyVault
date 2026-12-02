@@ -20,6 +20,7 @@ struct KeyVaultApp: App {
                 .environment(appDelegate.vault)
         }
         .defaultSize(width: 1120, height: 680)
+        .windowStyle(.hiddenTitleBar)
 
         Settings {
             SettingsView()
@@ -85,8 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ) { [weak self] note in
             guard let window = note.object as? NSWindow,
                   window.identifier?.rawValue == "main" else { return }
-            // Le nom du projet est affiché dans la fenêtre : on masque le titre système.
-            window.titleVisibility = .hidden
+            window.isMovableByWindowBackground = true
             self?.updateActivationPolicy()
         }
         let closed = NotificationCenter.default.addObserver(

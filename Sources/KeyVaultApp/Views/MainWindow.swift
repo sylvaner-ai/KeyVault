@@ -36,10 +36,10 @@ struct MainWindow: View {
             if vault.isLocked {
                 LockedView()
             } else {
-                NavigationSplitView {
+                HStack(spacing: 0) {
                     ProjectSidebar(sheet: $sheet, projectToDelete: $projectToDelete)
-                        .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 280)
-                } detail: {
+                        .frame(width: 220)
+                    Divider()
                     if vault.selectedProject != nil {
                         SecretsPane(sheet: $sheet)
                     } else {
@@ -49,14 +49,15 @@ struct MainWindow: View {
                             Text("Créez un projet pour y ranger vos secrets.")
                         } actions: {
                             Button("Nouveau projet") { sheet = .newProject }
-                                .buttonStyle(.borderedProminent)
+                                .buttonStyle(BrandButtonStyle())
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color.canvasWash.ignoresSafeArea())
                     }
                 }
             }
         }
         .tint(.brand)
-        .toolbarBackground(.hidden, for: .windowToolbar)
         .frame(minWidth: 900, minHeight: 540)
         .preferredColorScheme(vault.colorScheme)
         .onAppear {
@@ -173,7 +174,7 @@ struct ProjectSidebar: View {
                     }
                 }
                 .padding(.horizontal, 10)
-                .padding(.top, 6)
+                .padding(.top, 46)
             }
             Divider()
             Button {
@@ -203,21 +204,24 @@ private struct ProjectRow: View {
     @State private var hovering = false
 
     var body: some View {
-        HStack(spacing: 9) {
-            Image(systemName: project.icon ?? "folder")
-                .foregroundStyle(Color.brand)
-                .frame(width: 20)
-            Text(project.name)
-                .fontWeight(isSelected ? .semibold : .regular)
-                .lineLimit(1)
-            Spacer(minLength: 0)
+        Button(action: onSelect) {
+            HStack(spacing: 9) {
+                Image(systemName: project.icon ?? "folder")
+                    .foregroundStyle(Color.brand)
+                    .frame(width: 20)
+                Text(project.name)
+                    .fontWeight(isSelected ? .semibold : .regular)
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(background, in: RoundedRectangle(cornerRadius: 8))
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(background, in: RoundedRectangle(cornerRadius: 8))
-        .contentShape(Rectangle())
+        .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .onTapGesture(perform: onSelect)
         .contextMenu {
             Button("Modifier le projet…", action: onEdit)
             Divider()
@@ -290,8 +294,14 @@ struct SecretsPane: View {
                 .background(Color.cardWash)
         }
         .background(Color.canvasWash.ignoresSafeArea())
-        .navigationTitle("KeyVault")
-        .toolbar { toolbarContent }
+        .onAppear {
+            // Évite que le champ de recherche prenne le focus tout seul au lancement.
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(150))
+                searchFocused = false
+                NSApp.keyWindow?.makeFirstResponder(nil)
+            }
+        }
         .background {
             Button("") { searchFocused = true }
                 .keyboardShortcut("f", modifiers: .command)
@@ -352,6 +362,16 @@ struct SecretsPane: View {
                 EnvironmentSwitch(selection: environmentBinding)
                     .frame(width: 132)
                     .help("Environnement affiché")
+                moreMenu
+                Button {
+                    vault.lock()
+                } label: {
+                    Image(systemName: "lock")
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.borderless)
+                .keyboardShortcut("l", modifiers: .command)
+                .help("Verrouiller (⌘L)")
             }
             HStack(spacing: 10) {
                 searchField
@@ -366,7 +386,8 @@ struct SecretsPane: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 14)
+        .padding(.top, 22)
+        .padding(.bottom, 14)
     }
 
     private var searchField: some View {
@@ -411,13 +432,14 @@ struct SecretsPane: View {
     private var content: some View {
         if vault.secrets.isEmpty {
             ContentUnavailableView {
-                Label("Aucun secret en \(vault.selectedEnvironment?.name ?? StandardEnvironment.prod)",
-                      systemImage: "key")
+                Label {
+                    Text("Aucun secret en \(vault.selectedEnvironment?.name ?? StandardEnvironment.prod)")
+                } icon: {
+                    Image(systemName: "key").foregroundStyle(Color.brand.opacity(0.6))
+                }
             } description: {
                 Text("Ajoutez une clé, ou importez un fichier .env.")
             } actions: {
-                Button("Nouveau secret") { sheet = .newSecret(importMode: false) }
-                    .buttonStyle(BrandButtonStyle())
                 Button("Importer un .env…") { sheet = .newSecret(importMode: true) }
             }
         } else if filtered.isEmpty {
@@ -506,7 +528,7 @@ struct SecretsPane: View {
                 onDelete: { secretToDelete = secret },
                 onMoved: { selection = nil }
             )
-        } else {
+        } else if !vault.secrets.isEmpty {
             VStack(spacing: 8) {
                 Image(systemName: "key")
                     .font(.system(size: 30))
@@ -515,44 +537,38 @@ struct SecretsPane: View {
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            Color.clear
         }
     }
 
     // MARK: Barre d'outils
 
-    @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            Menu {
-                Button("Importer un fichier .env…") { sheet = .newSecret(importMode: true) }
-                Button("Exporter…") { sheet = .export }
-                    .keyboardShortcut("e", modifiers: [.command, .shift])
-                Button("Restaurer une archive…") { sheet = .restore }
-                Divider()
-                Button("Copier tout en .env") {
-                    vault.copyEnvFile()
-                    flash("Copié · effacé du presse-papiers dans \(Int(vault.clipboardClearSeconds)) s")
-                }
-                Button("Historique d'activité…") { sheet = .activity }
-                Divider()
-                Button("Réglages…") {
-                    NSApp.activate(ignoringOtherApps: true)
-                    openSettings()
-                }
-            } label: {
-                Label("Plus d'actions", systemImage: "ellipsis.circle")
+    private var moreMenu: some View {
+        Menu {
+            Button("Importer un fichier .env…") { sheet = .newSecret(importMode: true) }
+            Button("Exporter…") { sheet = .export }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+            Button("Restaurer une archive…") { sheet = .restore }
+            Divider()
+            Button("Copier tout en .env") {
+                vault.copyEnvFile()
+                flash("Copié · effacé du presse-papiers dans \(Int(vault.clipboardClearSeconds)) s")
             }
-            .help("Importer, exporter, historique, réglages")
-        }
-        ToolbarItem(placement: .primaryAction) {
-            Button {
-                vault.lock()
-            } label: {
-                Label("Verrouiller", systemImage: "lock")
+            Button("Historique d'activité…") { sheet = .activity }
+            Divider()
+            Button("Réglages…") {
+                NSApp.activate(ignoringOtherApps: true)
+                openSettings()
             }
-            .keyboardShortcut("l", modifiers: .command)
-            .help("Verrouiller (⌘L)")
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .frame(width: 24, height: 24)
         }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Importer, exporter, historique, réglages")
     }
 
     // MARK: Actions
