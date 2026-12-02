@@ -21,31 +21,6 @@ final class ActivityLogTests: XCTestCase {
         XCTAssertTrue(entries.allSatisfy { $0.source == .app })
     }
 
-    func testWorkspaceLogsWriteActions() throws {
-        let vault = try makeVault()
-        let project = try vault.addProject(name: "App", path: nil)
-        let workspace = SecretWorkspace(vault: vault)
-        let ctx = SecretWorkspaceContext(project: project, environmentName: nil)
-
-        _ = try workspace.add(name: "K", value: "v1", context: ctx, accessSource: .app)
-        _ = try workspace.set(name: "K", value: "v2", context: ctx, accessSource: .app)
-        try workspace.delete(name: "K", context: ctx, accessSource: .app)
-
-        let actions = try vault.listActivity().map(\.action)
-        XCTAssertEqual(Set(actions), [.created, .updated, .deleted])
-    }
-
-    func testWorkspaceWritesAreNotLoggedWithoutAccessSource() throws {
-        let vault = try makeVault()
-        let project = try vault.addProject(name: "App", path: nil)
-        let workspace = SecretWorkspace(vault: vault)
-        let ctx = SecretWorkspaceContext(project: project, environmentName: nil)
-
-        _ = try workspace.add(name: "K", value: "v1", context: ctx)
-
-        XCTAssertTrue(try vault.listActivity().isEmpty, "no source → no audit entry")
-    }
-
     func testListActivityFiltersByProjectAndAction() throws {
         let vault = try makeVault()
         vault.logAccess(secretName: "A", projectName: "App", environmentName: "prod", source: .app, action: .read)

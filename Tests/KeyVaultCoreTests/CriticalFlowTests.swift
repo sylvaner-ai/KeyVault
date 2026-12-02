@@ -44,9 +44,10 @@ final class CriticalFlowTests: XCTestCase {
 
         let pairs = EnvFileFormat.parse(try String(contentsOf: file, encoding: .utf8))
         let target = try makeVault()
-        let created = try target.createProjectFromEnv(name: "app", environmentName: "Prod",
-                                                      pairs: pairs)
-        XCTAssertEqual(created.summary.added, tricky.count)
+        let project = try target.addProject(name: "app")
+        let summary = try target.importEnv(pairs: pairs, projectId: project.id,
+                                           environmentName: "Prod", overwriteNames: [])
+        XCTAssertEqual(summary.added, tricky.count)
         XCTAssertEqual(try dump(target, project: "app", environment: "Prod"), tricky)
     }
 
@@ -111,22 +112,6 @@ final class CriticalFlowTests: XCTestCase {
         XCTAssertThrowsError(try AtomicFileWriter.write(archive, to: missing))
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path)
             .filter { $0.hasSuffix(".keyvault") || $0.contains(".tmp-") }, [])
-    }
-
-    func testLegacySingleProjectBackupStillRestores() throws {
-        let source = try makeVault()
-        try populate(source)
-        let app = try XCTUnwrap(try source.project(name: "app"))
-        let legacy = try source.export(projectId: app.id, passphrase: "legacy passphrase 1")
-        XCTAssertEqual(legacy.first, 0x02)
-        XCTAssertFalse(VaultArchive.isArchive(legacy))
-
-        let target = try makeVault()
-        let secrets = try target.decryptExport(legacy, passphrase: "legacy passphrase 1")
-        let project = try target.addProject(name: "restored")
-        let summary = try target.importEnv(pairs: secrets.map { (name: $0.key, value: $0.value) },
-                                           projectId: project.id, environmentName: "Prod")
-        XCTAssertEqual(summary.added, secrets.count)
     }
 
     // MARK: Automatic backup

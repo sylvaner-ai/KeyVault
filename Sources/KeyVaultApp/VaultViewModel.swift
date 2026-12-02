@@ -11,9 +11,6 @@ final class VaultViewModel {
     var environments: [VaultEnvironment] = []
     var selectedEnvironment: VaultEnvironment?  // Dev ou Prod
     var secrets: [Secret] = []
-    var environmentSecretCounts: [String: Int] = [:]
-    var secretEnvironmentNames: [String: [String]] = [:]
-    var projectSecretCount = 0
     var isLocked = true
     var errorMessage: String?
     var activityEntries: [ActivityLogEntry] = []
@@ -81,7 +78,6 @@ final class VaultViewModel {
     private let loginItem = LoginItemController()
     private let sessionPolicy = SessionPolicy()
     private let clipboard = ClipboardController()
-    private let workspace = SecretWorkspace()
 
     // MARK: - Lock / Unlock
 
@@ -119,9 +115,6 @@ final class VaultViewModel {
         selectedEnvironment = nil
         secrets = []
         environments = []
-        environmentSecretCounts = [:]
-        secretEnvironmentNames = [:]
-        projectSecretCount = 0
         activityEntries = []
         isLocked = true
         closeVisibleSurfaces()
@@ -169,7 +162,6 @@ final class VaultViewModel {
         reloadEnvironments()
         selectedEnvironment = environments.first { $0.name == project?.activeEnvironment } ?? environments.first
         reloadSecrets()
-        reloadDashboardSummaries()
         // Persist the selection as the vault's active project, so the app reopens
         // to it by default (the last-resort
         // context, after an explicit flag or a linked-directory match).
@@ -186,16 +178,6 @@ final class VaultViewModel {
         renewSession()
         selectedEnvironment = env
         reloadSecrets()
-    }
-
-    /// The project's default environment (shown in the menu bar popover).
-    /// Distinct from `selectedEnvironment`, which only drives what the app shows.
-    var activeEnvironmentName: String? {
-        selectedProject?.activeEnvironment
-    }
-
-    func isActiveEnvironment(_ env: VaultEnvironment) -> Bool {
-        env.name == selectedProject?.activeEnvironment
     }
 
     /// Promote an environment to the project's active environment, as the default. Also switches the app's view to match.
@@ -233,8 +215,7 @@ final class VaultViewModel {
             reloadEnvironments()
             selectedEnvironment = environments.first { $0.name == selectedProject?.activeEnvironment } ?? environments.first
             reloadSecrets()
-            reloadDashboardSummaries()
-            reloadActivity()
+                reloadActivity()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -254,30 +235,6 @@ final class VaultViewModel {
         do {
             secrets = try Vault.shared.list(projectId: project.id,
                                             environmentName: selectedEnvironment?.name)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    private func reloadDashboardSummaries() {
-        guard let project = selectedProject else {
-            projectSecretCount = 0
-            environmentSecretCounts = [:]
-            secretEnvironmentNames = [:]
-            return
-        }
-
-        do {
-            projectSecretCount = try Vault.shared.totalSecretCount(projectId: project.id)
-            var counts: [String: Int] = [:]
-            for environment in environments {
-                counts[environment.id] = try Vault.shared.secretCount(
-                    projectId: project.id,
-                    environmentName: environment.name
-                )
-            }
-            environmentSecretCounts = counts
-            secretEnvironmentNames = try Vault.shared.secretEnvironmentNames(projectId: project.id)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -320,55 +277,6 @@ final class VaultViewModel {
 
     // MARK: - Environment CRUD
 
-    func addEnvironment(name: String, color: String? = nil) {
-        renewSession()
-        guard let project = selectedProject else {
-            errorMessage = "Sélectionnez un projet avant d'ajouter un environnement."
-            return
-        }
-        do {
-            let env = try Vault.shared.addEnvironment(name: name, projectId: project.id, color: color)
-            environments.append(env)
-            reloadDashboardSummaries()
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    @discardableResult
-    func deleteEnvironment(_ env: VaultEnvironment, includingContents: Bool = false) -> Bool {
-        renewSession()
-        do {
-            if includingContents {
-                try Vault.shared.deleteEnvironmentIncludingContents(name: env.name, projectId: env.projectId)
-            } else {
-                try Vault.shared.deleteEnvironment(name: env.name, projectId: env.projectId)
-            }
-            environments.removeAll { $0.id == env.id }
-            // The vault clears the project's active environment when it is the
-            // one deleted; mirror that so no chip keeps a stale Active badge.
-            if let project = selectedProject, project.id == env.projectId,
-               project.activeEnvironment == env.name {
-                let updated = Project(id: project.id, name: project.name, path: project.path,
-                                      activeEnvironment: nil, icon: project.icon,
-                                      createdAt: project.createdAt)
-                if let idx = projects.firstIndex(where: { $0.id == project.id }) { projects[idx] = updated }
-                selectedProject = updated
-            }
-            if selectedEnvironment?.id == env.id {
-                selectEnvironment(environments.first)
-            }
-            reloadDashboardSummaries()
-            reloadSecrets()
-            return true
-        } catch VaultError.environmentContainsSecrets {
-            return false
-        } catch {
-            errorMessage = error.localizedDescription
-            return true
-        }
-    }
-
     func renameProject(_ project: Project, newName: String) {
         renewSession()
         do {
@@ -377,29 +285,6 @@ final class VaultViewModel {
                                   activeEnvironment: project.activeEnvironment, icon: project.icon)
             if let idx = projects.firstIndex(where: { $0.id == project.id }) { projects[idx] = renamed }
             if selectedProject?.id == project.id { selectedProject = renamed }
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    func renameEnvironment(_ env: VaultEnvironment, newName: String) {
-        renewSession()
-        do {
-            try Vault.shared.renameEnvironment(id: env.id, newName: newName, projectId: env.projectId)
-            let renamed = VaultEnvironment(id: env.id, projectId: env.projectId, name: newName, color: env.color)
-            if let idx = environments.firstIndex(where: { $0.id == env.id }) { environments[idx] = renamed }
-            if selectedEnvironment?.id == env.id { selectedEnvironment = renamed }
-            // The vault carries the project's active environment over to the new
-            // name; mirror that so the Active badge stays on the renamed chip.
-            if let project = selectedProject, project.id == env.projectId,
-               project.activeEnvironment == env.name {
-                let updated = Project(id: project.id, name: project.name, path: project.path,
-                                      activeEnvironment: newName, icon: project.icon,
-                                      createdAt: project.createdAt)
-                if let idx = projects.firstIndex(where: { $0.id == project.id }) { projects[idx] = updated }
-                selectedProject = updated
-            }
-            reloadDashboardSummaries()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -414,22 +299,7 @@ final class VaultViewModel {
                 fromEnvironmentName: selectedEnvironment?.name,
                 toEnvironmentName: toEnvironmentName)
             reloadSecrets()
-            reloadDashboardSummaries()
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    func moveSecret(_ secret: Secret, toProjectId: String) {
-        renewSession()
-        guard let project = selectedProject else { return }
-        do {
-            try Vault.shared.moveSecretToProject(
-                name: secret.name, fromProjectId: project.id, toProjectId: toProjectId,
-                fromEnvironmentName: selectedEnvironment?.name)
-            reloadSecrets()
-            reloadDashboardSummaries()
-        } catch {
+            } catch {
             errorMessage = error.localizedDescription
         }
     }
@@ -449,26 +319,6 @@ final class VaultViewModel {
         }
     }
 
-    func setEnvironmentColor(_ env: VaultEnvironment, color: String?) {
-        renewSession()
-        do {
-            try Vault.shared.setEnvironmentColor(id: env.id, color: color)
-            let updated = VaultEnvironment(id: env.id, projectId: env.projectId, name: env.name, color: color)
-            if let idx = environments.firstIndex(where: { $0.id == env.id }) { environments[idx] = updated }
-            if selectedEnvironment?.id == env.id { selectedEnvironment = updated }
-            reloadDashboardSummaries()
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    /// Builds the workspace context for secret operations from the current
-    /// selection. The app resolves context from its own selection rather than
-    /// other lookup rules.
-    private func makeContext(_ project: Project) -> SecretWorkspaceContext {
-        SecretWorkspaceContext(project: project, environmentName: selectedEnvironment?.name)
-    }
-
     /// Ajoute un secret dans l'environnement `environmentName` (par défaut : celui qui est affiché).
     /// Renvoie `true` si le secret a été enregistré.
     @discardableResult
@@ -485,12 +335,11 @@ final class VaultViewModel {
         }
         let target = environmentName ?? selectedEnvironment?.name ?? StandardEnvironment.prod
         do {
-            let context = SecretWorkspaceContext(project: project, environmentName: target)
-            _ = try workspace.add(name: name, value: value, description: description,
-                                  context: context, accessSource: .app)
+            _ = try Vault.shared.add(name: name, value: value, description: description,
+                                     projectId: project.id, environmentName: target)
+            logActivity(name, project: project, environment: target, action: .created)
             reloadSecrets()
-            reloadDashboardSummaries()
-            reloadActivity()
+                reloadActivity()
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -509,8 +358,7 @@ final class VaultViewModel {
             let summary = try Vault.shared.importEnvAutoAssigning(
                 pairs: pairs, projectId: projectId, overwriteNames: overwriteNames)
             reloadSecrets()
-            reloadDashboardSummaries()
-            return summary
+                return summary
         } catch {
             errorMessage = error.localizedDescription
             return nil
@@ -553,22 +401,6 @@ final class VaultViewModel {
         }
     }
 
-    /// Crée un projet puis y importe les paires, réparties entre Dev et Prod d'après leurs noms.
-    @discardableResult
-    func createProjectFromEnv(name: String, pairs: [(name: String, value: String)]) -> ImportSummary? {
-        renewSession()
-        do {
-            let project = try Vault.shared.addProject(name: name, icon: "folder")
-            let summary = try Vault.shared.importEnvAutoAssigning(pairs: pairs, projectId: project.id)
-            projects.append(project)
-            selectProject(project)
-            return summary
-        } catch {
-            errorMessage = error.localizedDescription
-            return nil
-        }
-    }
-
     func update(
         name: String,
         value: String,
@@ -579,10 +411,11 @@ final class VaultViewModel {
         do {
             let desc = description.flatMap { $0.isEmpty ? nil : $0 }
             try Vault.shared.setDescription(name: name, description: desc, projectId: project.id)
-            _ = try workspace.set(name: name, value: value, context: makeContext(project), accessSource: .app)
+            let target = selectedEnvironment?.name
+            _ = try Vault.shared.set(name: name, value: value, projectId: project.id, environmentName: target)
+            logActivity(name, project: project, environment: target, action: .updated)
             reloadSecrets()
-            reloadDashboardSummaries()
-            reloadActivity()
+                reloadActivity()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -592,21 +425,20 @@ final class VaultViewModel {
         renewSession()
         guard let project = selectedProject else { return }
         do {
-            try workspace.delete(name: secret.name, context: makeContext(project), accessSource: .app)
+            try Vault.shared.delete(name: secret.name, projectId: project.id)
+            logActivity(secret.name, project: project, environment: selectedEnvironment?.name, action: .deleted)
             secrets.removeAll { $0.id == secret.id }
-            reloadDashboardSummaries()
-            reloadActivity()
+                reloadActivity()
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    // MARK: - Global search
-
-    /// Secrets matching `query` in any project (names and metadata only).
-    func searchSecrets(_ query: String) -> [SecretSearchHit] {
-        guard !isLocked else { return [] }
-        return (try? Vault.shared.searchSecrets(query: query)) ?? []
+    /// Écrit une ligne dans l'historique d'activité (jamais de valeur de secret).
+    private func logActivity(_ name: String, project: Project, environment: String?, action: ActivityLogEntry.Action) {
+        Vault.shared.logAccess(secretName: name, projectName: project.name,
+                               environmentName: environment ?? StandardEnvironment.prod,
+                               source: .app, action: action)
     }
 
     // MARK: - Automatic backups
@@ -713,7 +545,7 @@ final class VaultViewModel {
         renewSession()
         recordRecent(secret)
         if let selectedProject {
-            workspace.logAccess(secretName: secret.name, context: makeContext(selectedProject), source: .app)
+            logActivity(secret.name, project: selectedProject, environment: selectedEnvironment?.name, action: .read)
         }
         reloadActivity()
         let text: String

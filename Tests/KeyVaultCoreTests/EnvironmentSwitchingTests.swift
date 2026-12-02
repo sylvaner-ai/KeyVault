@@ -23,15 +23,14 @@ final class EnvironmentSwitchingTests: XCTestCase {
     func testActiveEnvironmentDecidesWhichValueIsResolved() throws {
         let vault = try makeVault()
         let project = try makeProjectWithTwoEnvironments(vault)
-        let workspace = SecretWorkspace(vault: vault)
 
-        let before = try workspace.get(name: "DB", context: try workspace.resolveContext(projectName: "App"))
+        let before = try vault.get(name: "DB", projectId: project.id)
         XCTAssertEqual(before.value, "dev-val")
 
         try vault.setActiveEnvironment(name: "staging", projectId: project.id)
         XCTAssertEqual(try vault.listProjects().first?.activeEnvironment, "staging")
 
-        let after = try workspace.get(name: "DB", context: try workspace.resolveContext(projectName: "App"))
+        let after = try vault.get(name: "DB", projectId: project.id)
         XCTAssertEqual(after.value, "stg-val")
     }
 
