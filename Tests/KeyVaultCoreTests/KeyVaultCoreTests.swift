@@ -186,7 +186,6 @@ final class VaultStoreDeletionTests: XCTestCase {
             id: UUID().uuidString,
             projectId: project.id,
             name: "Production",
-            color: nil,
             createdAt: timestamp
         )
         let secret = secretRecord(projectId: project.id, name: "DATABASE_URL")
@@ -214,7 +213,6 @@ final class VaultStoreDeletionTests: XCTestCase {
             id: UUID().uuidString,
             projectId: project.id,
             name: "Production",
-            color: nil,
             createdAt: timestamp
         )
         let secret = secretRecord(projectId: project.id, name: "DATABASE_URL")

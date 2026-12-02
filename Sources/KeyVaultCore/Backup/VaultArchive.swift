@@ -31,11 +31,9 @@ public struct ArchiveSecret: Codable, Equatable {
 
 public struct ArchiveEnvironment: Codable, Equatable {
     public var name: String
-    public var color: String?
 
-    public init(name: String, color: String? = nil) {
+    public init(name: String) {
         self.name = name
-        self.color = color
     }
 }
 

@@ -8,7 +8,7 @@ final class VaultArchiveTests: XCTestCase {
         VaultArchivePayload(createdAt: "2026-12-01T10:00:00Z", projects: [
             ArchiveProject(
                 name: "app", path: "/tmp/app", icon: "folder", activeEnvironment: "live",
-                environments: [ArchiveEnvironment(name: "Prod"), ArchiveEnvironment(name: "live", color: "red")],
+                environments: [ArchiveEnvironment(name: "Prod"), ArchiveEnvironment(name: "live")],
                 secrets: [
                     ArchiveSecret(name: "API_KEY", description: "key", icon: nil,
                                   values: [ArchiveValue(environment: "Prod", value: "dev-1"),
@@ -112,7 +112,7 @@ final class VaultArchiveVaultTests: XCTestCase {
 
     private func populate(_ vault: Vault) throws {
         let app = try vault.addProject(name: "app", path: "/tmp/app")
-        _ = try vault.addEnvironment(name: "live", projectId: app.id, color: "red")
+        _ = try vault.addEnvironment(name: "live", projectId: app.id)
         _ = try vault.add(name: "API_KEY", value: "dev-key", projectId: app.id, environmentName: "Prod")
         _ = try vault.add(name: "API_KEY", value: "prod-key", projectId: app.id, environmentName: "live")
         _ = try vault.add(name: "OPEN", value: "o", projectId: app.id, environmentName: "Prod")

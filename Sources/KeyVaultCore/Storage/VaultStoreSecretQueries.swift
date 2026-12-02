@@ -133,11 +133,4 @@ extension VaultStore {
     }
     #endif
 
-    func countSecretValuesInEnvironment(projectId: String, environmentId: String?) throws -> Int {
-        try db.query("""
-            SELECT COUNT(*) AS n FROM secret_values sv
-            JOIN secrets s ON s.id = sv.secret_id
-            WHERE s.project_id = ? AND sv.environment_id IS ?
-        """, [projectId, environmentId]).first?.integer("n") ?? 0
-    }
 }

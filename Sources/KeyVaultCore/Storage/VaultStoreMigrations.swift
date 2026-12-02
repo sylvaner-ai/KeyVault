@@ -43,7 +43,6 @@ extension VaultStore {
                 id TEXT PRIMARY KEY,
                 project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
                 name TEXT NOT NULL,
-                color TEXT,
                 created_at TEXT NOT NULL,
                 UNIQUE (project_id, name)
             )
@@ -87,7 +86,7 @@ extension VaultStore {
         """, [projectId, StandardEnvironment.prod, now, now])
         for environment in StandardEnvironment.all {
             try db.execute(
-                "INSERT INTO environments (id, project_id, name, color, created_at) VALUES (?, ?, ?, NULL, ?)",
+                "INSERT INTO environments (id, project_id, name, created_at) VALUES (?, ?, ?, ?)",
                 [UUID().uuidString, projectId, environment, now])
         }
         try db.execute("INSERT INTO config (key, value) VALUES ('active_project_id', ?)", [projectId])

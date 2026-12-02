@@ -8,7 +8,7 @@ public struct AtomicWriteError: Error, LocalizedError, Equatable {
 
     public var errorDescription: String? {
         let reason = String(cString: strerror(code))
-        return "Could not write file (\(operation)): \(reason)."
+        return "Écriture du fichier impossible (\(operation)) : \(reason)."
     }
 }
 
