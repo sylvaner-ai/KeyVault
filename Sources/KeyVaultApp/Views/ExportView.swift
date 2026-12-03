@@ -13,6 +13,7 @@ struct ExportView: View {
         case envFile = "Environnement (.env)"
         case txtFile = "Environnement (.txt)"
         case projectTxt = "Projet (.txt)"
+        case allTxt = "Tous les projets (.txt)"
         case archive = "Coffre (chiffré)"
         var id: String { rawValue }
     }
@@ -35,6 +36,8 @@ struct ExportView: View {
     private var canExport: Bool {
         guard !isWorking else { return false }
         switch kind {
+        case .allTxt:
+            return !vault.projects.isEmpty && confirmedPlaintext
         case .envFile, .txtFile, .projectTxt:
             return vault.selectedProject != nil && confirmedPlaintext
         case .archive:
@@ -60,13 +63,13 @@ struct ExportView: View {
 
     private var formView: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Picker("", selection: $kind) {
+            Picker("Type d'export", selection: $kind) {
                 ForEach(Kind.allCases) { Text($0.rawValue).tag($0) }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            .pickerStyle(.menu)
 
             switch kind {
+            case .allTxt: allProjectsSection
             case .envFile, .txtFile, .projectTxt: envSection
             case .archive: archiveSection
             }
@@ -103,6 +106,19 @@ struct ExportView: View {
             } else {
                 Text("Sélectionnez d'abord un projet.").foregroundStyle(.secondary)
             }
+            Text("Le fichier contient vos valeurs en clair. Supprimez-le dès que vous avez fini.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Toggle("Je comprends que ce fichier n'est pas chiffré", isOn: $confirmedPlaintext)
+        }
+    }
+
+    private var allProjectsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("\(vault.projects.count) projets, avec leurs environnements et leurs secrets, dans un seul fichier .txt. Vous pouvez le réimporter avec « Importer des projets… » (menu ⋯).")
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
             Text("Le fichier contient vos valeurs en clair. Supprimez-le dès que vous avez fini.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -161,6 +177,9 @@ struct ExportView: View {
         let panel = NSSavePanel()
         panel.canCreateDirectories = true
         switch kind {
+        case .allTxt:
+            panel.nameFieldStringValue = "keyvault-tous-les-projets.txt"
+            panel.message = "Choisissez où enregistrer le fichier .txt en clair."
         case .projectTxt:
             panel.nameFieldStringValue = "\(vault.selectedProject?.name ?? "secrets").txt"
             panel.message = "Choisissez où enregistrer le fichier .txt en clair."
@@ -186,6 +205,8 @@ struct ExportView: View {
         defer { isWorking = false }
         do {
             switch kind {
+            case .allTxt:
+                report = try vault.exportAllProjectsText(to: url)
             case .projectTxt:
                 report = try vault.exportSelectedProject(to: url)
             case .envFile, .txtFile:

@@ -129,4 +129,37 @@ final class CriticalFlowTests: XCTestCase {
         try vault.importArchive(payload)
         XCTAssertEqual(try dump(vault, project: "app", environment: "Prod"), ["PRECIOUS": "do-not-lose"])
     }
+
+    // MARK: Renommer / .txt multi-projets
+
+    func testRenameSecretKeepsValuesAndRejectsDuplicates() throws {
+        let vault = try makeVault()
+        let project = try vault.addProject(name: "app")
+        _ = try vault.add(name: "OLD", value: "v", projectId: project.id, environmentName: "Prod")
+        _ = try vault.add(name: "OTHER", value: "w", projectId: project.id, environmentName: "Prod")
+        try vault.renameSecret(name: "OLD", to: "NEW", projectId: project.id)
+        XCTAssertEqual(try vault.get(name: "NEW", projectId: project.id, environmentName: "Prod").value, "v")
+        XCTAssertThrowsError(try vault.get(name: "OLD", projectId: project.id, environmentName: "Prod"))
+        XCTAssertThrowsError(try vault.renameSecret(name: "NEW", to: "OTHER", projectId: project.id))
+        XCTAssertThrowsError(try vault.renameSecret(name: "NEW", to: "1 bad", projectId: project.id))
+    }
+
+    func testAllProjectsTextExportImportsIntoAnotherVault() throws {
+        let source = try makeVault()
+        let a = try source.addProject(name: "alpha")
+        let b = try source.addProject(name: "beta")
+        _ = try source.add(name: "K1", value: "one", projectId: a.id, environmentName: "Prod")
+        _ = try source.add(name: "K1", value: "dev one", projectId: a.id, environmentName: "Dev")
+        _ = try source.add(name: "K2", value: "two words", projectId: b.id, environmentName: "Prod")
+        let exported = try source.exportAllProjectsTextFile()
+        XCTAssertEqual(exported.summary.projectCount, 3, "alpha, beta et le projet Default créé d'office")
+
+        let target = try makeVault()
+        let payload = EnvFileFormat.parseVault(String(decoding: exported.data, as: UTF8.self))
+        try target.importArchive(payload)
+        XCTAssertEqual(try dump(target, project: "alpha", environment: "Prod"), ["K1": "one"])
+        XCTAssertEqual(try dump(target, project: "alpha", environment: "Dev"), ["K1": "dev one"])
+        XCTAssertEqual(try dump(target, project: "beta", environment: "Prod"), ["K2": "two words"])
+    }
 }
+
