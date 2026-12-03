@@ -63,11 +63,10 @@ struct ExportView: View {
 
     private var formView: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Picker("", selection: $kind) {
+            Picker("Type d'export", selection: $kind) {
                 ForEach(Kind.allCases) { Text($0.rawValue).tag($0) }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            .pickerStyle(.menu)
 
             switch kind {
             case .allTxt: allProjectsSection
