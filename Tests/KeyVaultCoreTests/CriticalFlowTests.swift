@@ -152,7 +152,7 @@ final class CriticalFlowTests: XCTestCase {
         _ = try source.add(name: "K1", value: "dev one", projectId: a.id, environmentName: "Dev")
         _ = try source.add(name: "K2", value: "two words", projectId: b.id, environmentName: "Prod")
         let exported = try source.exportAllProjectsTextFile()
-        XCTAssertEqual(exported.summary.projectCount, 2)
+        XCTAssertEqual(exported.summary.projectCount, 3, "alpha, beta et le projet Default créé d'office")
 
         let target = try makeVault()
         let payload = EnvFileFormat.parseVault(String(decoding: exported.data, as: UTF8.self))
