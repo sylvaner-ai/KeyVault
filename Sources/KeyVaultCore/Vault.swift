@@ -124,6 +124,13 @@ public final class Vault {
         try store.deleteProjectIncludingContents(id: id)
     }
 
+    /// Deletes several projects with their environments and secrets. One backup, one transaction.
+    public func deleteProjectsIncludingContents(ids: [String]) throws {
+        guard !ids.isEmpty else { return }
+        try snapshotBeforeChange("delete-project")
+        try store.deleteProjectsIncludingContents(ids: ids)
+    }
+
     public func activeProjectId() throws -> String? {
         try store.configValue(key: "active_project_id")
     }
@@ -435,6 +442,68 @@ public final class Vault {
         return ImportSummary(added: added, updated: updated, skipped: skipped)
     }
 
+    // MARK: - Import d'un fichier .env par projet
+
+    /// Each section goes to its own environment; a section without one is split by secret name.
+    private func environmentGroups(
+        _ sections: [(environment: String?, pairs: [(name: String, value: String)])]
+    ) -> [(environment: String, pairs: [(name: String, value: String)])] {
+        sections.flatMap { section -> [(environment: String, pairs: [(name: String, value: String)])] in
+            if let environment = section.environment {
+                return [(environment: environment, pairs: section.pairs)]
+            }
+            return StandardEnvironment.group(section.pairs)
+        }
+    }
+
+    /// Preview of importing a `.env` file as the project `name`. Writes nothing.
+    /// `projectExists` is false when the import would create the project.
+    public func planEnvProjectImport(
+        name: String,
+        sections: [(environment: String?, pairs: [(name: String, value: String)])]
+    ) throws -> (projectExists: Bool, plan: ImportPlan) {
+        if let existing = try project(name: name) {
+            var items: [ImportPlanItem] = []
+            for group in environmentGroups(sections) {
+                try ensureStandardEnvironment(group.environment, projectId: existing.id)
+                items += try planEnvImport(pairs: group.pairs, projectId: existing.id,
+                                           environmentName: group.environment).items
+            }
+            return (true, ImportPlan(items: items))
+        }
+        let items = environmentGroups(sections).flatMap { group in
+            group.pairs.map { pair in
+                ImportPlanItem(
+                    key: ImportItemKey.make(project: name, environment: group.environment, name: pair.name),
+                    project: name, environment: group.environment, name: pair.name, status: .new)
+            }
+        }
+        return (false, ImportPlan(items: items))
+    }
+
+    /// Imports a `.env` file into the project `name`, which is created when it does not exist.
+    /// Only the names in `overwriteNames` replace an existing value.
+    @discardableResult
+    public func importEnvProject(
+        name: String,
+        sections: [(environment: String?, pairs: [(name: String, value: String)])],
+        overwriteNames: Set<String> = []
+    ) throws -> (project: Project, created: Bool, summary: ImportSummary) {
+        let existing = try project(name: name)
+        let target = try existing ?? addProject(name: name, icon: "folder")
+        var added = 0, updated = 0, skipped = 0
+        for group in environmentGroups(sections) {
+            try ensureStandardEnvironment(group.environment, projectId: target.id)
+            let summary = try importEnv(pairs: group.pairs, projectId: target.id,
+                                        environmentName: group.environment,
+                                        overwriteNames: overwriteNames)
+            added += summary.added
+            updated += summary.updated
+            skipped += summary.skipped
+        }
+        return (target, existing == nil, ImportSummary(added: added, updated: updated, skipped: skipped))
+    }
+
     public func moveSecretToEnvironment(name: String, projectId: String,
                                         fromEnvironmentName: String?,
                                         toEnvironmentName: String?) throws {
@@ -449,6 +518,13 @@ public final class Vault {
     public func delete(name: String, projectId: String) throws {
         try snapshotBeforeChange("delete-secret")
         try store.deleteSecret(name: name, projectId: projectId)
+    }
+
+    /// Deletes several secrets (in every environment of the project). One backup, one transaction.
+    public func deleteSecrets(names: [String], projectId: String) throws {
+        guard !names.isEmpty else { return }
+        try snapshotBeforeChange("delete-secret")
+        try store.deleteSecrets(names: names, projectId: projectId)
     }
 
     /// Secrets of one environment, decrypted. Use `listSummaries` for a listing.
@@ -487,6 +563,26 @@ public final class Vault {
         let pairs = secrets.map { (name: $0.name, value: $0.value) }
         let text = format == .env ? EnvFileFormat.render(pairs) : EnvFileFormat.renderPlain(pairs)
         return (Data(text.utf8), secrets.count)
+    }
+
+    /// Plaintext `.env` of one project: a `# [Dev]` / `# [Prod]` section per environment that
+    /// holds secrets. `count` is the number of values written.
+    public func exportProjectEnvFile(projectId: String)
+        throws -> (data: Data, count: Int, environmentCount: Int) {
+        var sections: [(environment: String, pairs: [(name: String, value: String)])] = []
+        var count = 0
+        let environments = try listEnvironments(projectId: projectId).sorted {
+            (StandardEnvironment.all.firstIndex(of: $0.name) ?? Int.max)
+                < (StandardEnvironment.all.firstIndex(of: $1.name) ?? Int.max)
+        }
+        for environment in environments {
+            let secrets = try list(projectId: projectId, environmentName: environment.name)
+            guard !secrets.isEmpty else { continue }
+            count += secrets.count
+            sections.append((environment: environment.name,
+                             pairs: secrets.map { (name: $0.name, value: $0.value) }))
+        }
+        return (Data(EnvFileFormat.renderProjectEnv(sections).utf8), count, sections.count)
     }
 
     /// Plaintext `.txt` of every environment of one project, one `# [environment]`

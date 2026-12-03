@@ -105,6 +105,13 @@ extension VaultStore {
         guard deleted > 0 else { throw VaultError.secretNotFound(name) }
     }
 
+    /// Deletes several secrets in one transaction: all of them go, or none.
+    func deleteSecrets(names: [String], projectId: String) throws {
+        try db.transaction {
+            for name in names { try deleteSecret(name: name, projectId: projectId) }
+        }
+    }
+
     // MARK: - Secret Values
 
     func upsertSecretValue(_ record: SecretValueRecord) throws {

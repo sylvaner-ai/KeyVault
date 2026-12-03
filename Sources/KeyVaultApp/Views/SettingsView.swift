@@ -147,7 +147,7 @@ private struct BackupSettings: View {
                 RestoreView(preloaded: restoringBackup).environment(vault)
             }
         }
-        .sheet(isPresented: $showingExport) { ExportView().environment(vault) }
+        .sheet(isPresented: $showingExport) { ArchiveExportView().environment(vault) }
         .sheet(isPresented: $showingRestoreFile) { RestoreView().environment(vault) }
     }
 

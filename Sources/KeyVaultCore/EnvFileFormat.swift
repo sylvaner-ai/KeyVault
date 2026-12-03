@@ -121,6 +121,69 @@ public enum EnvFileFormat {
         return VaultArchivePayload(createdAt: ISO8601DateFormatter().string(from: Date()), projects: projects)
     }
 
+    // MARK: - Un projet en .env
+
+    /// Renders a whole project as one `.env`: a `# [Dev]` / `# [Prod]` comment line, then that
+    /// environment's `NAME="value"` lines, a blank line between environments. Any `.env`
+    /// reader skips the comment lines; `parseSections` uses them to restore the environments.
+    public static func renderProjectEnv(
+        _ sections: [(environment: String, pairs: [(name: String, value: String)])]
+    ) -> String {
+        sections.filter { !$0.pairs.isEmpty }.map { section in
+            "# [\(singleLine(section.environment))]\n" + render(section.pairs)
+        }.joined(separator: "\n")
+    }
+
+    /// Reads a project `.env`. Lines under a `# [Dev]` or `# [Prod]` comment belong to that
+    /// environment; the others (no comment, or an unknown one) get `environment == nil` and
+    /// are placed by their name. Empty sections are left out.
+    public static func parseSections(
+        _ content: String,
+        fileExtension: String = "env"
+    ) -> [(environment: String?, pairs: [(name: String, value: String)])] {
+        var chunks: [(environment: String?, lines: [String])] = [(environment: nil, lines: [])]
+        for rawLine in content.components(separatedBy: .newlines) {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            if let title = headerTitle(environmentHeader, in: line) {
+                let known = StandardEnvironment.all.first { $0.caseInsensitiveCompare(title) == .orderedSame }
+                chunks.append((environment: known, lines: []))
+            } else {
+                chunks[chunks.count - 1].lines.append(rawLine)
+            }
+        }
+        return chunks.compactMap { chunk -> (environment: String?, pairs: [(name: String, value: String)])? in
+            let pairs = parse(content: chunk.lines.joined(separator: "\n"), fileExtension: fileExtension)
+            return pairs.isEmpty ? nil : (environment: chunk.environment, pairs: pairs)
+        }
+    }
+
+    /// Project name suggested by a file: `mon-projet.env` gives `mon-projet`; `.env`,
+    /// `.env.local`… take the name of the folder that holds them.
+    public static func projectName(forFileAt url: URL) -> String {
+        let file = url.lastPathComponent
+        let base: String
+        if file.lowercased().hasPrefix(".env") {
+            base = url.deletingLastPathComponent().lastPathComponent
+        } else if file.lowercased().hasSuffix(".env") {
+            base = String(file.dropLast(4))
+        } else {
+            base = (file as NSString).deletingPathExtension
+        }
+        let trimmed = base.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty || trimmed == "/" ? "Projet importé" : trimmed
+    }
+
+    /// File name safe to write for a project (no `/`, `:` or control characters).
+    public static func fileName(forProject name: String) -> String {
+        let cleaned = name.unicodeScalars.map { scalar -> Character in
+            "/:\\".unicodeScalars.contains(scalar) || CharacterSet.controlCharacters.contains(scalar)
+                ? "-" : Character(scalar)
+        }
+        let result = String(cleaned).trimmingCharacters(in: .whitespaces)
+        let safe = result.isEmpty || result.hasPrefix(".") ? "projet" + result : result
+        return safe + ".env"
+    }
+
     private static func isPlainSafe(_ value: String) -> Bool {
         guard let first = value.first, first != "\"", first != "'", first != "`" else { return false }
         return !value.contains { char in

@@ -51,6 +51,13 @@ extension VaultStore {
         }
     }
 
+    /// Deletes several projects in one transaction: all of them go, or none.
+    func deleteProjectsIncludingContents(ids: [String]) throws {
+        try db.transaction {
+            for id in ids { try deleteProjectIncludingContents(id: id) }
+        }
+    }
+
     func deleteProjectIncludingContents(id: String) throws {
         try db.transaction {
             guard try fetchProject(id: id) != nil else { throw VaultError.projectNotFound(id) }
