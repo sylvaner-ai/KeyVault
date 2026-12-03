@@ -799,11 +799,11 @@ struct SecretsPane: View {
         .focusable()
         .focused($listFocused)
         .focusEffectDisabled()
-        .onKeyPress(.downArrow) { press in
+        .onKeyPress(keys: [.downArrow]) { press in
             moveSelection(1, extending: press.modifiers.contains(.shift))
             return .handled
         }
-        .onKeyPress(.upArrow) { press in
+        .onKeyPress(keys: [.upArrow]) { press in
             moveSelection(-1, extending: press.modifiers.contains(.shift))
             return .handled
         }
