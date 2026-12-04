@@ -8,6 +8,15 @@ import KeyVaultCore
 final class VaultViewModel {
     var projects: [Project] = []
     var selectedProject: Project?
+    /// Projets cochés dans la barre latérale (⌘-clic, ⇧-clic). Contient toujours le projet affiché.
+    var projectSelection: Set<String> = []
+
+    /// Les projets visés par Exporter et Supprimer : la sélection, dans l'ordre de la liste.
+    var targetProjects: [Project] {
+        let marked = projects.filter { projectSelection.contains($0.id) }
+        if !marked.isEmpty { return marked }
+        return selectedProject.map { [$0] } ?? []
+    }
     var environments: [VaultEnvironment] = []
     var selectedEnvironment: VaultEnvironment?  // Dev ou Prod
     /// Noms et notes seulement : les valeurs sont déchiffrées à la demande (`value(of:)`).
@@ -109,6 +118,7 @@ final class VaultViewModel {
         Vault.shared.lock()
         projects = []
         selectedProject = nil
+        projectSelection = []
         selectedEnvironment = nil
         secrets = []
         environments = []
@@ -151,7 +161,42 @@ final class VaultViewModel {
 
     // MARK: - Selection
 
+    /// Affiche un projet et en fait la seule sélection.
     func selectProject(_ project: Project?) {
+        openProject(project)
+        projectSelection = project.map { [$0.id] } ?? []
+    }
+
+    /// ⌘-clic : ajoute ou retire un projet de la sélection. Le dernier ajouté s'affiche.
+    func toggleProjectSelection(_ project: Project) {
+        var selection = projectSelection
+        if selection.contains(project.id) {
+            guard selection.count > 1 else { return }
+            selection.remove(project.id)
+            if selectedProject?.id == project.id, let other = projects.first(where: { selection.contains($0.id) }) {
+                openProject(other)
+            }
+        } else {
+            selection.insert(project.id)
+            openProject(project)
+        }
+        projectSelection = selection
+    }
+
+    /// ⇧-clic : sélectionne tous les projets entre le projet affiché et celui-ci.
+    func extendProjectSelection(to project: Project) {
+        guard let current = selectedProject,
+              let from = projects.firstIndex(where: { $0.id == current.id }),
+              let to = projects.firstIndex(where: { $0.id == project.id }) else {
+            selectProject(project)
+            return
+        }
+        let range = projects[min(from, to)...max(from, to)]
+        openProject(project)
+        projectSelection = Set(range.map(\.id))
+    }
+
+    private func openProject(_ project: Project?) {
         renewSession()
         selectedProject = project
         selectedEnvironment = nil
@@ -210,6 +255,8 @@ final class VaultViewModel {
             reloadEnvironments()
             selectedEnvironment = environments.first { $0.name == selectedProject?.activeEnvironment } ?? environments.first
             reloadSecrets()
+            projectSelection = projectSelection.intersection(projects.map(\.id))
+            if let id = selectedProject?.id { projectSelection.insert(id) }
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -465,11 +512,34 @@ final class VaultViewModel {
     }
 
     func delete(_ secret: SecretSummary) {
+        delete([secret])
+    }
+
+    /// Supprime plusieurs secrets d'un coup (une seule sauvegarde automatique, tout ou rien).
+    func delete(_ secretsToDelete: [SecretSummary]) {
         renewSession()
-        guard let project = selectedProject else { return }
+        guard let project = selectedProject, !secretsToDelete.isEmpty else { return }
         do {
-            try Vault.shared.delete(name: secret.name, projectId: project.id)
-            secrets.removeAll { $0.id == secret.id }
+            try Vault.shared.deleteSecrets(names: secretsToDelete.map(\.name), projectId: project.id)
+            let removed = Set(secretsToDelete.map(\.id))
+            secrets.removeAll { removed.contains($0.id) }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Supprime plusieurs projets avec tous leurs secrets (une seule sauvegarde, tout ou rien).
+    func deleteProjects(_ projectsToDelete: [Project]) {
+        renewSession()
+        guard !projectsToDelete.isEmpty else { return }
+        do {
+            try Vault.shared.deleteProjectsIncludingContents(ids: projectsToDelete.map(\.id))
+            let removed = Set(projectsToDelete.map(\.id))
+            projects.removeAll { removed.contains($0.id) }
+            projectSelection.subtract(removed)
+            if let selected = selectedProject, removed.contains(selected.id) {
+                selectProject(projects.first)
+            }
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -525,41 +595,111 @@ final class VaultViewModel {
         let detail: String
     }
 
-    /// Writes the selected environment as a plaintext `.env` or `.txt` file (owner-only, atomic).
-    func exportSelectedEnvironment(to url: URL, format: EnvExportFormat = .env) throws -> ExportReport {
+    enum ExportError: LocalizedError {
+        case noSecrets
+
+        var errorDescription: String? {
+            "Aucun secret à exporter : les projets choisis sont vides."
+        }
+    }
+
+    /// Écrit le `.env` d'un projet (Dev et Prod, en sections), en clair, accès réservé au propriétaire.
+    func exportProjectEnv(_ project: Project, to url: URL) throws -> ExportReport {
         renewSession()
-        guard let project = selectedProject else { throw VaultError.noActiveProject }
-        let environmentName = selectedEnvironment?.name ?? project.activeEnvironment
-        let result = try Vault.shared.exportEnvFile(projectId: project.id, environmentName: environmentName,
-                                                  format: format)
+        let result = try Vault.shared.exportProjectEnvFile(projectId: project.id)
+        guard result.count > 0 else { throw ExportError.noSecrets }
         try AtomicFileWriter.write(result.data, to: url)
         return ExportReport(
             destination: url, itemCount: result.count,
-            detail: "\(project.name) · \(environmentName ?? StandardEnvironment.prod) · texte brut .\(format.fileExtension)"
+            detail: "\(project.name) · \(result.environmentCount) environnement\(result.environmentCount > 1 ? "s" : "") · fichier .env en clair"
         )
     }
 
-    /// Writes every environment of the selected project as one plaintext `.txt` (owner-only, atomic).
-    func exportSelectedProject(to url: URL) throws -> ExportReport {
+    /// Écrit un `.env` par projet dans `directory`. Les projets vides sont ignorés
+    /// et aucun fichier existant n'est remplacé (le nom prend un numéro).
+    func exportProjectsEnv(_ projectsToExport: [Project], toDirectory directory: URL) throws -> ExportReport {
         renewSession()
-        guard let project = selectedProject else { throw VaultError.noActiveProject }
-        let result = try Vault.shared.exportProjectTextFile(projectId: project.id)
-        try AtomicFileWriter.write(result.data, to: url)
+        var fileCount = 0
+        var secretCount = 0
+        for project in projectsToExport {
+            let result = try Vault.shared.exportProjectEnvFile(projectId: project.id)
+            guard result.count > 0 else { continue }
+            let url = Self.availableURL(for: EnvFileFormat.fileName(forProject: project.name), in: directory)
+            try AtomicFileWriter.write(result.data, to: url)
+            fileCount += 1
+            secretCount += result.count
+        }
+        guard fileCount > 0 else { throw ExportError.noSecrets }
+        let skipped = projectsToExport.count - fileCount
         return ExportReport(
-            destination: url, itemCount: result.count,
-            detail: "\(project.name) · \(result.environmentCount) environnements · texte brut .txt"
+            destination: directory, itemCount: secretCount,
+            detail: "\(fileCount) fichier\(fileCount > 1 ? "s" : "") .env en clair"
+                + (skipped > 0 ? " · \(skipped) projet\(skipped > 1 ? "s" : "") vide\(skipped > 1 ? "s" : "") ignoré\(skipped > 1 ? "s" : "")" : "")
         )
     }
 
-    /// Writes every project and environment as one plaintext `.txt` (owner-only, atomic).
-    func exportAllProjectsText(to url: URL) throws -> ExportReport {
+    private static func availableURL(for fileName: String, in directory: URL) -> URL {
+        var candidate = directory.appendingPathComponent(fileName)
+        let base = (fileName as NSString).deletingPathExtension
+        var index = 2
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = directory.appendingPathComponent("\(base) \(index).env")
+            index += 1
+        }
+        return candidate
+    }
+
+    // MARK: - Import de fichiers .env
+
+    /// Un fichier .env lu pour un import. Ne garde que les noms de secrets valides.
+    struct EnvFileContent {
+        let url: URL
+        let sections: [(environment: String?, pairs: [(name: String, value: String)])]
+        /// Lignes écartées : nom de secret invalide.
+        let ignoredCount: Int
+
+        var secretCount: Int { sections.reduce(0) { $0 + $1.pairs.count } }
+
+        /// `nil` si le fichier n'est pas du texte UTF-8.
+        static func read(_ url: URL) -> EnvFileContent? {
+            guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+            var ignored = 0
+            var sections: [(environment: String?, pairs: [(name: String, value: String)])] = []
+            for section in EnvFileFormat.parseSections(text, fileExtension: url.pathExtension) {
+                let valid = section.pairs.filter { $0.name.isValidSecretName }
+                ignored += section.pairs.count - valid.count
+                if !valid.isEmpty { sections.append((environment: section.environment, pairs: valid)) }
+            }
+            return EnvFileContent(url: url, sections: sections, ignoredCount: ignored)
+        }
+    }
+
+    /// Aperçu de l'import d'un fichier .env dans le projet `name`. N'écrit rien.
+    func planEnvProjectImport(name: String, file: EnvFileContent) -> (projectExists: Bool, plan: ImportPlan)? {
         renewSession()
-        let result = try Vault.shared.exportAllProjectsTextFile()
-        try AtomicFileWriter.write(result.data, to: url)
-        return ExportReport(
-            destination: url, itemCount: result.summary.secretCount,
-            detail: "\(result.summary.projectCount) projets · \(result.summary.environmentCount) environnements · texte brut .txt"
-        )
+        do {
+            return try Vault.shared.planEnvProjectImport(name: name, sections: file.sections)
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// Importe un fichier .env dans le projet `name`, créé s'il n'existe pas.
+    /// Seuls les noms de `overwriteNames` remplacent une valeur existante.
+    @discardableResult
+    func importEnvProject(name: String, file: EnvFileContent,
+                          overwriteNames: Set<String> = []) -> (project: Project, created: Bool, summary: ImportSummary)? {
+        renewSession()
+        do {
+            let result = try Vault.shared.importEnvProject(name: name, sections: file.sections,
+                                                           overwriteNames: overwriteNames)
+            refresh()
+            return result
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
     }
 
     /// Writes every project, environment and secret as a passphrase-encrypted archive.

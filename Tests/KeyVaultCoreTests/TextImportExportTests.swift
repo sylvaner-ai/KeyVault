@@ -117,5 +117,58 @@ final class TextImportExportTests: XCTestCase {
     func testVaultTextWithoutHeadersHoldsNoProject() {
         XCTAssertTrue(EnvFileFormat.parseVault("API_KEY=abc\n").projects.isEmpty)
     }
+
+    // MARK: Un projet en .env
+
+    func testProjectEnvRoundTripsEnvironmentsAndTrickyValues() {
+        let text = EnvFileFormat.renderProjectEnv([
+            (environment: "Dev", pairs: [(name: "API_KEY", value: "dev 1")]),
+            (environment: "Prod", pairs: [(name: "API_KEY", value: "prod \"2\""),
+                                          (name: "MULTI", value: "a\nb")]),
+            (environment: "Empty", pairs: []),
+        ])
+        XCTAssertTrue(text.contains("# [Dev]\nAPI_KEY=\"dev 1\"\n"))
+        XCTAssertFalse(text.contains("Empty"))
+
+        let sections = EnvFileFormat.parseSections(text)
+        XCTAssertEqual(sections.map { $0.environment }, ["Dev", "Prod"])
+        XCTAssertEqual(dictionary(sections[0].pairs), ["API_KEY": "dev 1"])
+        XCTAssertEqual(dictionary(sections[1].pairs), ["API_KEY": "prod \"2\"", "MULTI": "a\nb"])
+    }
+
+    func testParseSectionsKeepsLinesWithoutAKnownEnvironmentUnassigned() {
+        let text = """
+        FIRST=1
+        # [dev]
+        SECOND=2
+        # [Staging]
+        THIRD=3
+        """
+        let sections = EnvFileFormat.parseSections(text)
+        XCTAssertEqual(sections.map { $0.environment }, [nil, "Dev", nil])
+        XCTAssertEqual(sections.map { $0.pairs.map(\.name) }, [["FIRST"], ["SECOND"], ["THIRD"]])
+    }
+
+    func testPlainEnvFileIsOneUnassignedSection() {
+        let sections = EnvFileFormat.parseSections("A=1\nB=2\n")
+        XCTAssertEqual(sections.count, 1)
+        XCTAssertNil(sections[0].environment)
+        XCTAssertTrue(EnvFileFormat.parseSections("# nothing\n").isEmpty)
+    }
+
+    func testProjectNameComesFromTheFileOrItsFolder() {
+        func name(_ path: String) -> String { EnvFileFormat.projectName(forFileAt: URL(fileURLWithPath: path)) }
+        XCTAssertEqual(name("/tmp/mon-projet.env"), "mon-projet")
+        XCTAssertEqual(name("/tmp/shop/.env"), "shop")
+        XCTAssertEqual(name("/tmp/shop/.env.production"), "shop")
+        XCTAssertEqual(name("/tmp/notes.txt"), "notes")
+    }
+
+    func testFileNameForProjectIsSafe() {
+        XCTAssertEqual(EnvFileFormat.fileName(forProject: "Mon projet"), "Mon projet.env")
+        XCTAssertEqual(EnvFileFormat.fileName(forProject: "a/b:c"), "a-b-c.env")
+        XCTAssertEqual(EnvFileFormat.fileName(forProject: ".env"), "projet.env.env")
+        XCTAssertEqual(EnvFileFormat.fileName(forProject: "  "), "projet.env")
+    }
 }
 

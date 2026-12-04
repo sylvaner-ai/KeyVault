@@ -2,52 +2,31 @@ import AppKit
 import SwiftUI
 import KeyVaultCore
 
-/// Export sheet: the selected environment as a plaintext `.env` or `.txt`, or the
-/// whole vault as a passphrase-encrypted archive. The result screen states where
-/// the file went and how many items it holds.
+/// Export de projets en fichiers `.env` (texte brut) : les projets sélectionnés dans la
+/// barre latérale, ou tous. Un seul projet donne un fichier à nommer ; plusieurs projets
+/// donnent un fichier par projet, rangés dans un dossier au choix.
 struct ExportView: View {
     @Environment(VaultViewModel.self) private var vault
     @Environment(\.dismiss) private var dismiss
 
-    private enum Kind: String, CaseIterable, Identifiable {
-        case envFile = "Environnement (.env)"
-        case txtFile = "Environnement (.txt)"
-        case projectTxt = "Projet (.txt)"
-        case allTxt = "Tous les projets (.txt)"
-        case archive = "Coffre (chiffré)"
-        var id: String { rawValue }
-    }
+    private enum Scope { case selection, all }
 
-    @State private var kind: Kind = .archive
-    @State private var passphrase = ""
-    @State private var confirmation = ""
+    @State private var scope: Scope = .selection
     @State private var confirmedPlaintext = false
-    @State private var isWorking = false
     @State private var failure: String?
     @State private var report: VaultViewModel.ExportReport?
 
-    private var passphraseProblem: String? {
-        if passphrase.isEmpty { return nil }
-        if passphrase.count < 12 { return "Utilisez au moins 12 caractères." }
-        if !confirmation.isEmpty && confirmation != passphrase { return "Les mots de passe ne correspondent pas." }
-        return nil
+    private var projects: [Project] {
+        scope == .selection ? vault.targetProjects : vault.projects
     }
 
     private var canExport: Bool {
-        guard !isWorking else { return false }
-        switch kind {
-        case .allTxt:
-            return !vault.projects.isEmpty && confirmedPlaintext
-        case .envFile, .txtFile, .projectTxt:
-            return vault.selectedProject != nil && confirmedPlaintext
-        case .archive:
-            return passphrase.count >= 12 && passphrase == confirmation
-        }
+        !projects.isEmpty && confirmedPlaintext
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Exporter").font(.headline)
+            Text("Exporter en .env").font(.headline)
 
             if let report {
                 resultView(report)
@@ -56,22 +35,37 @@ struct ExportView: View {
             }
         }
         .padding(20)
-        .frame(width: 540)
+        .frame(width: 480)
     }
 
-    // MARK: Form
+    // MARK: Formulaire
 
     private var formView: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Picker("Type d'export", selection: $kind) {
-                ForEach(Kind.allCases) { Text($0.rawValue).tag($0) }
+            Picker("Projets à exporter", selection: $scope) {
+                Text(selectionTitle).tag(Scope.selection)
+                Text("Tous les projets (\(vault.projects.count))").tag(Scope.all)
             }
-            .pickerStyle(.menu)
+            .pickerStyle(.radioGroup)
 
-            switch kind {
-            case .allTxt: allProjectsSection
-            case .envFile, .txtFile, .projectTxt: envSection
-            case .archive: archiveSection
+            VStack(alignment: .leading, spacing: 4) {
+                Text(projectNames)
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(projects.count > 1
+                     ? "Un fichier .env par projet, avec une section « # [Dev] » et une section « # [Prod] »."
+                     : "Un fichier .env, avec une section « # [Dev] » et une section « # [Prod] ».")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Les fichiers contiennent vos valeurs en clair. Supprimez-les dès que vous avez fini.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Toggle("Je comprends que ces fichiers ne sont pas chiffrés", isOn: $confirmedPlaintext)
             }
 
             if let failure {
@@ -93,58 +87,19 @@ struct ExportView: View {
         }
     }
 
-    private var envSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let project = vault.selectedProject {
-                if kind == .projectTxt {
-                    Text("\(project.name) · \(vault.environments.count) environnements")
-                        .font(.subheadline)
-                } else {
-                    Text("\(project.name) · \(vault.selectedEnvironment?.name ?? vault.selectedProject?.activeEnvironment ?? StandardEnvironment.prod) · \(vault.secrets.count) secrets")
-                        .font(.subheadline)
-                }
-            } else {
-                Text("Sélectionnez d'abord un projet.").foregroundStyle(.secondary)
-            }
-            Text("Le fichier contient vos valeurs en clair. Supprimez-le dès que vous avez fini.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Toggle("Je comprends que ce fichier n'est pas chiffré", isOn: $confirmedPlaintext)
-        }
+    private var selectionTitle: String {
+        let count = vault.targetProjects.count
+        return count > 1 ? "Les \(count) projets sélectionnés" : "Le projet sélectionné"
     }
 
-    private var allProjectsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("\(vault.projects.count) projets, avec leurs environnements et leurs secrets, dans un seul fichier .txt. Vous pouvez le réimporter avec « Importer des projets… » (menu ⋯).")
-                .font(.subheadline)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Le fichier contient vos valeurs en clair. Supprimez-le dès que vous avez fini.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Toggle("Je comprends que ce fichier n'est pas chiffré", isOn: $confirmedPlaintext)
-        }
+    private var projectNames: String {
+        let names = projects.map(\.name)
+        guard !names.isEmpty else { return "Aucun projet." }
+        let shown = names.prefix(5).joined(separator: ", ")
+        return names.count > 5 ? "\(shown) et \(names.count - 5) autre\(names.count - 5 > 1 ? "s" : "")" : shown
     }
 
-    private var archiveSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Tous les projets, environnements et secrets, chiffrés avec un mot de passe de votre choix (Argon2id + AES-256-GCM).")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            SecureField("Mot de passe (12 caractères ou plus)", text: $passphrase)
-            SecureField("Répétez le mot de passe", text: $confirmation)
-            if let problem = passphraseProblem {
-                Text(problem).font(.caption).foregroundStyle(.orange)
-            }
-            Text("Sans ce mot de passe, l'archive ne peut pas être restaurée. Il n'est enregistré nulle part.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    // MARK: Result
+    // MARK: Résultat
 
     private func resultView(_ report: VaultViewModel.ExportReport) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -160,7 +115,11 @@ struct ExportView: View {
                 .textSelection(.enabled)
             HStack {
                 Button("Afficher dans le Finder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([report.destination])
+                    if report.destination.hasDirectoryPath {
+                        NSWorkspace.shared.open(report.destination)
+                    } else {
+                        NSWorkspace.shared.activateFileViewerSelecting([report.destination])
+                    }
                 }
                 Spacer()
                 Button("Terminé") { dismiss() }
@@ -174,50 +133,34 @@ struct ExportView: View {
 
     private func export() {
         failure = nil
-        let panel = NSSavePanel()
-        panel.canCreateDirectories = true
-        switch kind {
-        case .allTxt:
-            panel.nameFieldStringValue = "keyvault-tous-les-projets.txt"
-            panel.message = "Choisissez où enregistrer le fichier .txt en clair."
-        case .projectTxt:
-            panel.nameFieldStringValue = "\(vault.selectedProject?.name ?? "secrets").txt"
-            panel.message = "Choisissez où enregistrer le fichier .txt en clair."
-        case .envFile, .txtFile:
-            let project = vault.selectedProject?.name ?? "secrets"
-            let env = vault.selectedEnvironment?.name ?? vault.selectedProject?.activeEnvironment ?? StandardEnvironment.prod
-            let ext = kind == .txtFile ? "txt" : "env"
-            panel.nameFieldStringValue = "\(project)-\(env).\(ext)"
-            panel.message = "Choisissez où enregistrer le fichier .\(ext) en clair."
-        case .archive:
-            let formatter = DateFormatter()
-            formatter.dateFormat = "yyyyMMdd-HHmmss"
-            panel.nameFieldStringValue = "keyvault-backup-\(formatter.string(from: Date())).keyvault"
-            panel.message = "Choisissez où enregistrer l'archive chiffrée."
-        }
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let toExport = projects
+        guard let first = toExport.first else { return }
 
-        isWorking = true
-        Task { await perform(url) }
+        if toExport.count == 1 {
+            let panel = NSSavePanel()
+            panel.canCreateDirectories = true
+            panel.nameFieldStringValue = EnvFileFormat.fileName(forProject: first.name)
+            panel.message = "Choisissez où enregistrer le fichier .env en clair."
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            run { try vault.exportProjectEnv(first, to: url) }
+        } else {
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.canCreateDirectories = true
+            panel.allowsMultipleSelection = false
+            panel.prompt = "Exporter ici"
+            panel.message = "Choisissez le dossier où écrire un fichier .env par projet."
+            guard panel.runModal() == .OK, let directory = panel.url else { return }
+            run { try vault.exportProjectsEnv(toExport, toDirectory: directory) }
+        }
     }
 
-    private func perform(_ url: URL) async {
-        defer { isWorking = false }
+    private func run(_ work: () throws -> VaultViewModel.ExportReport) {
         do {
-            switch kind {
-            case .allTxt:
-                report = try vault.exportAllProjectsText(to: url)
-            case .projectTxt:
-                report = try vault.exportSelectedProject(to: url)
-            case .envFile, .txtFile:
-                report = try vault.exportSelectedEnvironment(to: url, format: kind == .txtFile ? .txt : .env)
-            case .archive:
-                report = try await vault.exportFullArchive(passphrase: passphrase, to: url)
-                passphrase = ""
-                confirmation = ""
-            }
+            report = try work()
         } catch {
-            failure = "L'export a échoué, rien n'a été écrit : \(error.localizedDescription)"
+            failure = "L'export a échoué : \(error.localizedDescription)"
         }
     }
 }

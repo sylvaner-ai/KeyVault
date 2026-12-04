@@ -9,8 +9,10 @@ Gestionnaire personnel de secrets pour macOS (SwiftUI, barre des menus). Usage p
 - Pas de catégories de secrets, pas de dossier lié : l'interface ne les montre plus.
 - Les listes ne contiennent que des `SecretSummary` (nom, note) : la valeur est déchiffrée à la demande (`Vault.get`, `VaultViewModel.value(of:)`), jamais gardée en mémoire dans les listes.
 - Interface en français uniquement (textes écrits directement dans le code, pas de `Localizable.strings`).
-- Import : `.env`, `.txt`, `.md` (`EnvFileFormat.parse(content:fileExtension:)`).
-- Export : `.env`, `.txt` (un environnement, en clair) et archive chiffrée du coffre entier.
+- Import de secrets dans un projet : `.env`, `.txt`, `.md` (`EnvFileFormat.parse(content:fileExtension:)`), par la feuille « Ajouter » ou en déposant un fichier sur un projet (ou sur la liste des secrets).
+- Import de projets (barre latérale) : `.env` uniquement, un fichier = un projet, nom du projet tiré du nom du fichier (`ImportProjectsView`, `Vault.importEnvProject`). Les sections `# [Dev]` / `# [Prod]` sont respectées.
+- Export (barre latérale) : `.env` uniquement, projets sélectionnés ou tous, un fichier par projet avec sections `# [Dev]` / `# [Prod]` (`ExportView`, `Vault.exportProjectEnvFile`). L'archive chiffrée du coffre entier reste dans Réglages > Sauvegardes (`ArchiveExportView`, `RestoreView`).
+- Barre latérale : sélection multiple de projets (⌘-clic, ⇧-clic) ; boutons Nouveau, Importer, Exporter, Supprimer au pied de la liste. Liste des secrets : sélection multiple et suppression groupée (une seule sauvegarde automatique).
 - Sauvegardes automatiques (instantanés), verrouillage Touch ID.
 - Hors périmètre, supprimés : CLI `keyvault`, serveur MCP, accès des agents IA, release, Homebrew, mises à jour.
 
@@ -20,7 +22,7 @@ Gestionnaire personnel de secrets pour macOS (SwiftUI, barre des menus). Usage p
 - `Sources/KeyVaultApp` : application SwiftUI.
 - `Tests/KeyVaultCoreTests` : tests du cœur (`swift test`, macOS uniquement).
 - Schéma versionné par `PRAGMA user_version` (`VaultStoreMigrations`). Les colonnes SQLite `agent_access`, `agent`, `peer_team` et `projects.path` restent dans le schéma mais ne sont plus lues par l'interface.
-- `Sources/KeyVaultApp/Views` : `MainWindow` (fenêtre à trois zones), `VaultPopover` (barre des menus), `SettingsView` (⌘,), `SearchResultsView` (recherche dans tous les projets), `Sheets` (ajout, projet).
+- `Sources/KeyVaultApp/Views` : `MainWindow` (fenêtre à trois zones), `VaultPopover` (barre des menus), `SettingsView` (⌘,), `SearchResultsView` (recherche dans tous les projets), `Sheets` (ajout, projet), `ExportView` et `ImportProjectsView` (.env par projet), `ArchiveExportView` (archive chiffrée).
 
 ## Contraintes
 
