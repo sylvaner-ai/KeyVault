@@ -21,3 +21,6 @@ graphify-out/graph.html
 
 # macOS
 .DS_Store
+
+# Compteur de builds local (scripts/build-app.sh)
+.build-number

@@ -13,6 +13,7 @@ Gestionnaire personnel de secrets pour macOS (SwiftUI, barre des menus). Usage p
 - Import de projets (barre latérale) : `.env` uniquement, un fichier = un projet, nom du projet tiré du nom du fichier (`ImportProjectsView`, `Vault.importEnvProject`). Les sections `# [Dev]` / `# [Prod]` sont respectées.
 - Export (barre latérale) : `.env` uniquement, projets sélectionnés ou tous, un fichier par projet avec sections `# [Dev]` / `# [Prod]` (`ExportView`, `Vault.exportProjectEnvFile`). L'archive chiffrée du coffre entier reste dans Réglages > Sauvegardes (`ArchiveExportView`, `RestoreView`).
 - Barre latérale : sélection multiple de projets (⌘-clic, ⇧-clic) ; boutons Nouveau, Importer, Exporter, Supprimer au pied de la liste. Liste des secrets : sélection multiple et suppression groupée (une seule sauvegarde automatique).
+- Version : `VERSION` (majeur.mineur, à éditer) + numéro de build local `.build-number` (non versionné) incrémenté à chaque `scripts/build-app.sh` / `make dmg` : 1.0.1, 1.0.2… `swift build` et `swift run` ne l'incrémentent pas.
 - Sauvegardes automatiques (instantanés), verrouillage Touch ID.
 - Hors périmètre, supprimés : CLI `keyvault`, serveur MCP, accès des agents IA, release, Homebrew, mises à jour.
 

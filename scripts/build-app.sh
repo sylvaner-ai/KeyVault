@@ -2,6 +2,7 @@
 # Build a local KeyVault app bundle (.build/KeyVaultApp.app) from the current
 # checkout: xcodebuild + manual bundle assembly + ad-hoc signature.
 #
+# Version : VERSION (majeur.mineur) + numéro de build incrémenté à chaque exécution : 1.0.1, 1.0.2…
 # Usage: scripts/build-app.sh [Release|Debug]   (default: Release)
 #   Release -> prod vault/keychain (com.keyvault.vault)
 #   Debug   -> dev  vault/keychain (com.keyvault.vault.dev)
@@ -9,8 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CONFIG="${1:-Release}"
-VERSION="$(git describe --tags --abbrev=0 2>/dev/null || echo 0.0.0)"
-SHORT_VERSION="${VERSION#v}-local"
+BASE_VERSION="$(tr -d '[:space:]' < VERSION)"   # majeur.mineur, à changer à la main
 DD=".build/dd"
 PRODUCTS="$DD/Build/Products/$CONFIG"
 APP=".build/KeyVaultApp.app"
@@ -25,6 +25,13 @@ echo "==> Building app with xcodebuild ($CONFIG)…"
 xcodebuild build -scheme KeyVaultApp -configuration "$CONFIG" \
   -derivedDataPath "$DD" -destination "platform=macOS" \
   CODE_SIGNING_ALLOWED=NO ${SIZE_FLAGS[@]+"${SIZE_FLAGS[@]}"} >/dev/null
+
+# Numéro de build : +1 à chaque compilation réussie (compteur local, non versionné).
+BUILD_NUMBER=$(( $(cat .build-number 2>/dev/null || echo 0) + 1 ))
+echo "$BUILD_NUMBER" > .build-number
+SHORT_VERSION="${BASE_VERSION}.${BUILD_NUMBER}"
+mkdir -p .build
+echo "$SHORT_VERSION" > .build/last-version
 
 echo "==> Assembling $APP …"
 rm -rf "$APP"
