@@ -7,12 +7,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CONFIG="${1:-Release}"
-VERSION="$(git describe --tags --abbrev=0 2>/dev/null || echo 0.0.0)"
 APP=".build/KeyVaultApp.app"
 STAGE=".build/dmg-stage"
-DMG=".build/KeyVault-${VERSION#v}.dmg"
 
+# build-app.sh incrémente le numéro de build et écrit la version obtenue.
 scripts/build-app.sh "$CONFIG"
+VERSION="$(cat .build/last-version)"
+DMG=".build/KeyVault-${VERSION}.dmg"
 
 echo "==> Assembling $DMG …"
 rm -rf "$STAGE" "$DMG"
