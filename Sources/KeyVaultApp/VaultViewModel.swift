@@ -80,6 +80,7 @@ final class VaultViewModel {
         }
     }
 
+    private var isUnlocking = false
     private let preferences = AppPreferences()
     private let loginItem = LoginItemController()
     private let sessionPolicy = SessionPolicy()
@@ -92,7 +93,11 @@ final class VaultViewModel {
             renewSession()
             return
         }
+        // Une seule demande à la fois : l'ouverture du menu peut la déclencher plusieurs fois.
+        guard !isUnlocking else { return }
+        isUnlocking = true
         Task { [weak self] in
+            defer { self?.isUnlocking = false }
             let context = LAContext()
             var authError: NSError?
             guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &authError) else {

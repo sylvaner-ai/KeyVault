@@ -10,7 +10,6 @@ struct VaultPopover: View {
     @State private var selectedIndex = 0
     @State private var revealedID: SecretSummary.ID?
     @State private var revealedValue: String?
-    @State private var envCopied = false
     @FocusState private var searchFocused: Bool
 
     // MARK: Données
@@ -74,6 +73,16 @@ struct VaultPopover: View {
         .onChange(of: vault.isLocked) { _, locked in
             if !locked { Task { @MainActor in searchFocused = true } }
         }
+        // La vue du menu reste en mémoire : `onAppear` ne se déclenche qu'à la première ouverture.
+        // À chaque ouverture, la fenêtre du menu devient la fenêtre active : on propose alors le déverrouillage.
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            guard let window = note.object as? NSWindow, !window.styleMask.contains(.titled) else { return }
+            if vault.isLocked {
+                vault.unlock()
+            } else {
+                Task { @MainActor in searchFocused = true }
+            }
+        }
         .onDisappear {
             revealedID = nil
             revealedValue = nil
@@ -123,8 +132,6 @@ struct VaultPopover: View {
             list
             Divider()
             keyHints
-            Divider()
-            footer
         }
     }
 
@@ -368,29 +375,6 @@ struct VaultPopover: View {
             Text(label)
         }
         .fixedSize()
-    }
-
-    private var footer: some View {
-        HStack {
-            Button {
-                vault.copyEnvFile()
-                envCopied = true
-                Task { @MainActor in
-                    try? await Task.sleep(for: .seconds(1.4))
-                    envCopied = false
-                }
-            } label: {
-                Text(envCopied ? "Copié" : "Copier tout en .env")
-            }
-            .buttonStyle(.borderless)
-            .disabled(vault.secrets.isEmpty)
-            Spacer()
-            Button("Ouvrir KeyVault") { openManageWindow() }
-                .buttonStyle(.borderless)
-        }
-        .foregroundStyle(Color.brand)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
     }
 
     // MARK: Actions
